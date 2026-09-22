@@ -1,0 +1,139 @@
+'use strict';
+/** ChainPulse API + 静态前端服务（node:http，零依赖）
+ *  用法：node src/api.js  → http://localhost:8399
+ */
+const http = require('node:http');
+const path = require('node:path');
+const fs = require('node:fs');
+const db = require('./db');
+
+const PORT = Number(process.env.PORT) || 8399;
+const WEB_DIR = path.join(__dirname, '..', 'web');
+const BOT = `AND (COALESCE(cm.author_login,'') NOT LIKE '%bot%' AND COALESCE(cm.author_name,'') NOT LIKE '%bot%' AND COALESCE(cm.author_login,'') != 'web-flow')`;
+
+const json = (res, code, data) => {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
+  res.end(JSON.stringify(data));
+};
+
+/** 每个活跃币种的聚合指标（核心查询；非协议代码仓库不计入活跃度） */
+function coinMetrics(where = '', params = []) {
+  return db.prepare(`
+    SELECT co.id, co.cg_id, co.rank, co.name, co.symbol, co.chain, co.category, co.status,
+           (SELECT COUNT(*) FROM repos r WHERE r.coin_id = co.id) AS repo_count,
+           COALESCE((SELECT SUM(n.c) FROM (
+             SELECT COUNT(*) c FROM commits cm JOIN repos r ON r.id=cm.repo_id
+             WHERE r.coin_id=co.id AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
+               AND cm.committed_at >= datetime('now','-30 days') GROUP BY r.id) n), 0) AS c30,
+           COALESCE((SELECT SUM(n.c) FROM (
+             SELECT COUNT(*) c FROM commits cm JOIN repos r ON r.id=cm.repo_id
+             WHERE r.coin_id=co.id AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
+               AND cm.committed_at >= datetime('now','-7 days') GROUP BY r.id) n), 0) AS c7,
+           COALESCE((SELECT COUNT(DISTINCT COALESCE(cm.author_login, cm.author_name)) FROM commits cm JOIN repos r ON r.id=cm.repo_id
+             WHERE r.coin_id=co.id AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
+               AND cm.committed_at >= datetime('now','-30 days')), 0) AS devs30,
+           COALESCE((SELECT SUM(cm.additions) FROM commits cm JOIN repos r ON r.id=cm.repo_id
+             WHERE r.coin_id=co.id AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
+               AND cm.committed_at >= datetime('now','-30 days')), 0) AS adds,
+           COALESCE((SELECT SUM(cm.deletions) FROM commits cm JOIN repos r ON r.id=cm.repo_id
+             WHERE r.coin_id=co.id AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
+               AND cm.committed_at >= datetime('now','-30 days')), 0) AS dels,
+           (SELECT MAX(cm.committed_at) FROM commits cm JOIN repos r ON r.id=cm.repo_id
+             WHERE r.coin_id=co.id AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}) AS last_push
+    FROM coins co WHERE 1=1 ${where} ORDER BY co.rank
+  `).all(...params);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  try {
+    // ---------- API ----------
+    if (url.pathname === '/api/overview') {
+      const coins = db.prepare(`SELECT COUNT(*) n FROM coins WHERE status='active'`).get().n;
+      const repos = db.prepare(`SELECT COUNT(*) n FROM repos r JOIN coins c ON c.id=r.coin_id WHERE c.status='active'`).get().n;
+      const c24 = db.prepare(`SELECT COUNT(*) n FROM commits cm WHERE cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-1 day')`).get().n;
+      const pr24 = db.prepare(`SELECT COALESCE(SUM(prs_24h),0) n FROM repos`).get().n;
+      const devs = db.prepare(`SELECT COUNT(DISTINCT COALESCE(cm.author_login, cm.author_name)) n FROM commits cm WHERE cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-1 day')`).get().n;
+      const collected = db.prepare(`SELECT COUNT(*) n FROM repos WHERE last_collect IS NOT NULL`).get().n;
+      return json(res, 200, { coins, repos, c24, pr24, devs, collected });
+    }
+
+    if (url.pathname === '/api/coins') {
+      const q = url.searchParams.get('q') || '';
+      const chain = url.searchParams.get('chain') || '';
+      const top = Number(url.searchParams.get('top')) || 0;
+      const archived = url.searchParams.get('archived') === '1';
+      const conds = [], params = [];
+      if (!archived) conds.push(`co.status='active'`);
+      else conds.push(`co.status IN ('active','archived')`);
+      if (q) { conds.push(`(co.name LIKE ? OR co.symbol LIKE ?)`); params.push(`%${q}%`, `%${q}%`); }
+      if (chain) { conds.push(`(co.chain=? OR co.category=?)`); params.push(chain, chain); }
+      if (top) conds.push(`co.rank <= ${top}`);
+      const rows = coinMetrics(conds.length ? `AND ${conds.join(' AND ')}` : '', params)
+        .map(r => ({ ...r, hasData: r.last_push != null }));
+      return json(res, 200, rows);
+    }
+
+    if (url.pathname.startsWith('/api/coins/')) {
+      const id = Number(url.pathname.split('/')[3]);
+      const coin = db.prepare(`SELECT * FROM coins WHERE id=?`).get(id);
+      if (!coin) return json(res, 404, { error: 'not found' });
+      const [metrics] = coinMetrics(`AND co.id=?`, [id]);
+      const repos = db.prepare(`SELECT id, full_name, name, stars, pushed_at, prs_24h, prs_30d, non_protocol FROM repos WHERE coin_id=?`).all(id);
+      const trend = db.prepare(`
+        SELECT d AS date, SUM(n) AS count FROM (
+          SELECT date(cm.committed_at) d, COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
+          WHERE r.coin_id=? AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-30 days')
+          GROUP BY r.id, d)
+        GROUP BY d ORDER BY d`).all(id);
+      const contributors = db.prepare(`
+        SELECT COALESCE(cm.author_login, cm.author_name) AS author, COUNT(*) AS commits
+        FROM commits cm JOIN repos r ON r.id=cm.repo_id
+        WHERE r.coin_id=? AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-30 days')
+        GROUP BY author ORDER BY commits DESC LIMIT 5`).all(id);
+      const recent = db.prepare(`
+        SELECT cm.sha, cm.author_login AS author, cm.committed_at AS time, cm.message, cm.additions AS adds, cm.deletions AS dels
+        FROM commits cm JOIN repos r ON r.id=cm.repo_id
+        WHERE r.coin_id=? AND cm.doc_only=0 ${BOT}
+        ORDER BY cm.committed_at DESC LIMIT 8`).all(id);
+      const alerts = db.prepare(`SELECT rule, severity, detail, last_seen FROM alerts WHERE coin_id=? ORDER BY last_seen DESC`).all(id);
+      const prev30 = db.prepare(`
+        SELECT COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
+        WHERE r.coin_id=? AND cm.doc_only=0 ${BOT}
+          AND cm.committed_at < datetime('now','-30 days') AND cm.committed_at >= datetime('now','-60 days')`).get(id).n;
+      return json(res, 200, { coin, metrics, repos, trend, contributors, recent, alerts, prev30 });
+    }
+
+    if (url.pathname === '/api/events') {
+      const limit = Math.min(Number(url.searchParams.get('limit')) || 15, 50);
+      const rows = db.prepare(`
+        SELECT e.id, e.type, e.text, e.occurred_at, e.adds, e.dels, co.name AS coin
+        FROM events e LEFT JOIN coins co ON co.id=e.coin_id
+        ORDER BY e.occurred_at DESC LIMIT ?`).all(limit);
+      return json(res, 200, rows);
+    }
+
+    if (url.pathname === '/api/alerts') {
+      const rows = db.prepare(`
+        SELECT a.id, a.rule, a.severity, a.detail, a.last_seen, co.name AS coin
+        FROM alerts a LEFT JOIN coins co ON co.id=a.coin_id
+        ORDER BY CASE a.severity WHEN 'high' THEN 0 WHEN 'mid' THEN 1 ELSE 2 END, a.last_seen DESC`).all();
+      return json(res, 200, rows);
+    }
+
+    // ---------- 静态文件 ----------
+    let file = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
+    const full = path.join(WEB_DIR, path.normalize(file).replace(/^([.][.][/\\])+/, ''));
+    if (!full.startsWith(WEB_DIR)) { res.writeHead(403); return res.end(); }
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+      const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+      res.writeHead(200, { 'content-type': types[path.extname(full)] || 'application/octet-stream' });
+      return res.end(fs.readFileSync(full));
+    }
+    res.writeHead(404); res.end('not found');
+  } catch (e) {
+    json(res, 500, { error: e.message });
+  }
+});
+
+server.listen(PORT, () => console.log(`ChainPulse API → http://localhost:${PORT}`));

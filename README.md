@@ -1,0 +1,57 @@
+# ChainPulse 链脉 · V1 Crypto Code Radar
+
+Crypto 项目情报平台第一步：**市值 Top 300 币种的开源项目开发活跃度雷达**。
+
+- 零依赖：Node.js ≥ 24（内置 `node:sqlite` / `fetch` / `node:http`），无需 npm install
+- 数据范围：市值 Top 300 币种（CoinGecko 榜单驱动），跌出榜自动归档停采
+- 采集口径：每日 1 次全量；已排除 bot 与文档类提交（README/docs/.github）
+
+## 快速开始
+
+```bash
+# 1. 同步市值 Top 300 币种榜单（CoinGecko 需代理）
+NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:7892 npm run sync-coins
+
+# 2. 币种 → GitHub 主仓库自动映射（先小范围验证，去掉 --limit 加 --all 全量）
+npm run map-repos -- --limit 5
+
+# 3. 采集开发数据（建议设置 GITHUB_TOKEN，无 token 时限额 60 次/小时）
+GITHUB_TOKEN=ghp_xxx npm run collect          # 或 npm run collect -- --limit 3
+
+# 4. 启动服务
+npm run dev                                    # → http://localhost:8399
+```
+
+> GitHub API 无 token 时限额 60 次/小时，仅够小范围验证；正式跑 Top 300 请在
+> https://github.com/settings/tokens 生成只读 token 后通过 `GITHUB_TOKEN` 传入。
+
+## 环境变量
+
+| 变量 | 说明 |
+|:---|:---|
+| `GITHUB_TOKEN` | GitHub 只读 token（可选，强烈建议） |
+| `GITHUB_STATS_CAP` | 单仓库单次 commit 增删补抓上限（默认：无 token 40 / 有 token 150） |
+| `HTTPS_PROXY` + `NODE_USE_ENV_PROXY=1` | 采集脚本访问 CoinGecko 需走本地代理 |
+| `PORT` | API 端口（默认 8399） |
+
+## 架构
+
+```
+CoinGecko 榜单 ──► sync-coins ──► coins（市值排名/链/赛道）
+      │                                │
+      └── repos_url 自动映射 ► map-repos ──► repos（主仓库，star 最高）
+                                                  │
+GitHub REST ─────────────────────► collect ──► commits（60 天窗口，增量）
+                                                  │   ├─ events（动态 Feed / Release）
+                                                  │   └─ alerts（骤降/停更/激增/集中度）
+                                                  ▼
+                              api.js（SQLite 聚合查询 + 静态托管）──► web/（前端）
+```
+
+- 指标口径见 [docs/02-PRD-ChainPulse-V1.md](docs/02-PRD-ChainPulse-V1.md) F-003
+- 预警规则：30D 环比骤降 ≥50%、停更 ≥30 天、单日激增 ≥5× 活跃日中位数、Top1 集中度 ≥70%
+- 数据库：`data/chainpulse.db`（SQLite，WAL），删除即重置
+
+## 文档
+
+- [docs/01-产品定位.md](docs/01-产品定位.md) ｜ [docs/02-PRD-ChainPulse-V1.md](docs/02-PRD-ChainPulse-V1.md) ｜ [docs/prototype/index.html](docs/prototype/index.html)（静态设计原型）

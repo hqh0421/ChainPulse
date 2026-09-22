@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChainPulse 链脉 · Crypto Intelligence 原型</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        night: { DEFAULT:'rgb(var(--c-bg) / <alpha-value>)', 900:'rgb(var(--c-n900) / <alpha-value>)', 800:'rgb(var(--c-n800) / <alpha-value>)', 700:'rgb(var(--c-n700) / <alpha-value>)', 600:'rgb(var(--c-n600) / <alpha-value>)', 500:'rgb(var(--c-n500) / <alpha-value>)' },
+        slate: { 50:'rgb(var(--c-s50) / <alpha-value>)', 100:'rgb(var(--c-s100) / <alpha-value>)', 200:'rgb(var(--c-s200) / <alpha-value>)', 300:'rgb(var(--c-s300) / <alpha-value>)', 400:'rgb(var(--c-s400) / <alpha-value>)', 500:'rgb(var(--c-s500) / <alpha-value>)', 600:'rgb(var(--c-s600) / <alpha-value>)' },
+        pulse: { 300:'rgb(var(--c-p300) / <alpha-value>)', 400:'rgb(var(--c-p400) / <alpha-value>)', 500:'rgb(var(--c-p500) / <alpha-value>)', 600:'rgb(var(--c-p600) / <alpha-value>)' },
+        ink: 'rgb(var(--c-ink) / <alpha-value>)',
+      },
+      fontFamily: {
+        sans: ['Inter','system-ui','-apple-system','Segoe UI','Microsoft YaHei','sans-serif'],
+      },
+      animation: {
+        'fade-in': 'fadeIn .25s ease-out',
+        'slide-up': 'slideUp .3s ease-out',
+      },
+      keyframes: {
+        fadeIn: { '0%':{opacity:'0'}, '100%':{opacity:'1'} },
+        slideUp: { '0%':{transform:'translateY(10px)',opacity:'0'}, '100%':{transform:'translateY(0)',opacity:'1'} },
+      }
+    }
+  }
+}
+</script>
+<style>
+  :root{
+    /* 暗色（默认） */
+    --c-bg:10 14 23; --c-n900:7 10 18; --c-n800:14 20 32; --c-n700:19 27 43; --c-n600:26 35 56; --c-n500:35 48 80;
+    --c-s50:248 250 252; --c-s100:241 245 249; --c-s200:226 232 240; --c-s300:203 213 225;
+    --c-s400:148 163 184; --c-s500:100 116 139; --c-s600:71 85 105;
+    --c-p300:103 232 249; --c-p400:34 211 238; --c-p500:6 182 212; --c-p600:8 145 178;
+    --c-ink:4 18 26;
+    --c-thumb:35 48 80;
+  }
+  html.light{
+    /* 亮色：面板变白、文字反转、主青色加深保证对比度 */
+    --c-bg:244 246 250; --c-n900:255 255 255; --c-n800:255 255 255; --c-n700:238 242 247; --c-n600:226 232 240; --c-n500:203 213 225;
+    --c-s50:15 23 42; --c-s100:30 41 59; --c-s200:51 65 85; --c-s300:71 85 105;
+    --c-s400:100 116 139; --c-s500:122 134 154; --c-s600:168 180 196;
+    --c-p300:8 145 178; --c-p400:34 211 238; --c-p500:6 182 212; --c-p600:8 145 178;
+    --c-ink:4 18 26;
+    --c-thumb:203 213 225;
+  }
+  html.light .text-emerald-400{color:#059669}
+  html.light .text-rose-400{color:#e11d48}
+  html.light .text-amber-400{color:#b45309}
+  html.light .text-violet-300{color:#7c3aed}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgb(var(--c-thumb));border-radius:4px}
+  .num{font-variant-numeric:tabular-nums}
+  .bar{transition:height .4s ease}
+  .nav-item.nav-active{background:rgb(var(--c-n700));color:rgb(var(--c-s50))}
+  .nav-item-m.nav-active{background:rgb(var(--c-p400));color:rgb(var(--c-ink))}
+  html:not(.light) .icon-sun{display:none}
+  html.light .icon-moon{display:none}
+</style>
+</head>
+<body class="bg-night text-slate-200 min-h-screen font-sans antialiased">
+
+<div class="flex min-h-screen">
+
+  <!-- ======================= 侧边栏 ======================= -->
+  <aside class="hidden md:flex w-60 shrink-0 flex-col border-r border-night-600 bg-night-900/80 sticky top-0 h-screen">
+    <div class="flex items-center gap-3 px-5 h-16 border-b border-night-600">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-pulse-400 to-pulse-600 flex items-center justify-center shadow-lg shadow-pulse-500/20">
+        <svg class="w-5 h-5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
+      </div>
+      <div class="min-w-0">
+        <div class="font-bold text-slate-50 leading-tight whitespace-nowrap">ChainPulse</div>
+        <div class="text-[10px] text-slate-500 leading-tight whitespace-nowrap">链脉 · Crypto Intelligence</div>
+      </div>
+      <button class="theme-toggle ml-auto w-8 h-8 rounded-lg bg-night-700/70 hover:bg-night-600 border border-night-600 flex items-center justify-center text-slate-400 hover:text-slate-200 transition-colors" title="切换明暗主题">
+        <svg class="icon-moon w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg>
+        <svg class="icon-sun w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+
+    <nav class="flex-1 py-4 px-3 space-y-1" id="sideNav">
+      <div class="px-3 pt-1 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">监控</div>
+      <a href="#" data-page="dashboard" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-night-700 hover:text-slate-100 transition-colors">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+        项目雷达
+      </a>
+      <a href="#" data-page="projects" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-night-700 hover:text-slate-100 transition-colors">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        项目库
+      </a>
+      <a href="#" data-page="whales" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-night-700 hover:text-slate-100 transition-colors">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>
+        大额交易
+        <span class="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-pulse-500/10 text-pulse-300 border border-pulse-500/20">V2</span>
+      </a>
+      <a href="#" data-page="alerts" class="nav-item relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-night-700 hover:text-slate-100 transition-colors">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+        预警中心
+        <span class="ml-auto w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+      </a>
+
+      <div class="px-3 pt-5 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">后续版本</div>
+      <div class="px-3 py-2.5 text-sm text-slate-600 flex items-center gap-3 cursor-not-allowed">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-5"/></svg>
+        LLM 语义分类
+        <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-700/40 text-slate-500">V2+</span>
+      </div>
+      <div class="px-3 py-2.5 text-sm text-slate-600 flex items-center gap-3 cursor-not-allowed">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 5-8"/></svg>
+        市场脉搏
+        <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-700/40 text-slate-500">V3+</span>
+      </div>
+      <div class="px-3 py-2.5 text-sm text-slate-600 flex items-center gap-3 cursor-not-allowed">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+        实盘社区
+        <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-700/40 text-slate-500">V3</span>
+      </div>
+      <div class="px-3 py-2.5 text-sm text-slate-600 flex items-center gap-3 cursor-not-allowed">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        社交互动
+        <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-700/40 text-slate-500">V3</span>
+      </div>
+    </nav>
+
+    <div class="px-5 py-4 border-t border-night-600 text-[11px] text-slate-500 leading-relaxed">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        每日采集 · 上次同步 今天 07:00
+      </div>
+      <div>V1 · Crypto Code Radar</div>
+    </div>
+  </aside>
+
+  <!-- ======================= 主区域 ======================= -->
+  <div class="flex-1 min-w-0 flex flex-col">
+
+    <!-- 移动端顶栏 -->
+    <div class="md:hidden flex items-center gap-3 px-4 h-14 border-b border-night-600 bg-night-900/80 overflow-x-auto">
+      <div class="w-7 h-7 rounded-md bg-gradient-to-br from-pulse-400 to-pulse-600 flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
+      </div>
+      <button data-page="dashboard" class="nav-item-m text-xs px-3 py-1.5 rounded-full bg-night-700">雷达</button>
+      <button data-page="projects" class="nav-item-m text-xs px-3 py-1.5 rounded-full bg-night-700">项目库</button>
+      <button data-page="whales" class="nav-item-m text-xs px-3 py-1.5 rounded-full bg-night-700">大额</button>
+      <button data-page="alerts" class="nav-item-m text-xs px-3 py-1.5 rounded-full bg-night-700">预警</button>
+      <button class="theme-toggle ml-auto w-8 h-8 rounded-full bg-night-700 flex items-center justify-center text-slate-300 shrink-0" title="切换明暗主题">
+        <svg class="icon-moon w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg>
+        <svg class="icon-sun w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+
+    <main class="flex-1 p-4 md:p-8 max-w-[1400px] w-full mx-auto">
+
+      <!-- ============ 页面：Dashboard 项目雷达 ============ -->
+      <section id="page-dashboard" class="page animate-fade-in">
+        <div class="flex flex-wrap items-center gap-3 mb-6">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-50">项目雷达</h1>
+            <p class="text-sm text-slate-500 mt-0.5">市值 Top 300 币种 · 开源项目真实开发活跃度 · 每日汇总</p>
+          </div>
+          <div class="ml-auto flex items-center gap-2">
+            <span class="text-[11px] px-2 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">示例数据</span>
+            <div class="relative hidden sm:block">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+              <input id="dashSearch" placeholder="搜索项目 / 代币…" class="w-56 bg-night-700/60 border border-night-600 rounded-lg pl-9 pr-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-pulse-500/30 focus:border-pulse-500/50">
+            </div>
+          </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">监控币种（市值 Top 300）</div>
+            <div class="num text-3xl font-bold text-slate-50">298 <span class="text-base font-medium text-slate-500">/ 300</span></div>
+            <div class="text-xs text-slate-500 mt-2">榜单每日同步 · 映射仓库 512</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">24h Commits</div>
+            <div class="num text-3xl font-bold text-slate-50">1,847</div>
+            <div class="text-xs text-emerald-400 mt-2">↑ 12% 较昨日</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">24h Pull Requests</div>
+            <div class="num text-3xl font-bold text-slate-50">386</div>
+            <div class="text-xs text-rose-400 mt-2">↓ 4% 较昨日</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">活跃开发者（24h）</div>
+            <div class="num text-3xl font-bold text-slate-50">429</div>
+            <div class="text-xs text-emerald-400 mt-2">↑ 8% 较昨日</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <!-- 排行榜 -->
+          <div class="xl:col-span-2 bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-night-600">
+              <h2 class="font-semibold text-slate-100">开发活跃度排行 <span class="text-xs font-normal text-slate-500 ml-1">近 30 天</span></h2>
+              <div class="text-xs text-slate-500">点击行查看详情 →</div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-night-600">
+                    <th class="px-5 py-3 font-medium">#</th>
+                    <th class="px-3 py-3 font-medium">项目</th>
+                    <th class="px-3 py-3 font-medium text-right">30D Commits</th>
+                    <th class="px-3 py-3 font-medium text-right">开发者</th>
+                    <th class="px-3 py-3 font-medium text-right">代码增删</th>
+                    <th class="px-3 py-3 font-medium text-center">趋势</th>
+                    <th class="px-5 py-3 font-medium text-right">最近更新</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardBody" class="divide-y divide-night-600/60"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 实时动态 -->
+          <div class="space-y-4">
+            <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-night-600 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <h2 class="font-semibold text-slate-100">实时动态</h2>
+              </div>
+              <div id="feedList" class="divide-y divide-night-600/60 max-h-[520px] overflow-y-auto"></div>
+            </div>
+
+            <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-semibold text-slate-100">最新预警</h2>
+                <button data-page="alerts" class="nav-item text-xs text-pulse-300 hover:text-pulse-200">查看全部 →</button>
+              </div>
+              <div id="dashAlerts" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 页面：项目库 ============ -->
+      <section id="page-projects" class="page hidden animate-fade-in">
+        <div class="flex flex-wrap items-center gap-3 mb-6">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-50">项目库</h1>
+            <p class="text-sm text-slate-500 mt-0.5">市值 Top 300 币种 · 已映射 <span class="num text-slate-300">298</span> 个 · 默认按市值排名排序</p>
+          </div>
+          <button id="addProjectBtn" class="ml-auto flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-ink bg-pulse-400 hover:bg-pulse-300 rounded-lg transition-colors shadow-lg shadow-pulse-500/10">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            补录映射
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <div id="chainFilter" class="flex flex-wrap gap-2"></div>
+        <label class="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer select-none">
+          <input type="checkbox" id="archivedToggle" class="accent-pulse-400 w-3.5 h-3.5">
+          显示已归档
+        </label>
+          <div class="relative ml-auto w-full sm:w-64">
+            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+            <input id="projectSearch" placeholder="搜索名称 / 代币 / 仓库…" class="w-full bg-night-700/60 border border-night-600 rounded-lg pl-9 pr-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-pulse-500/30 focus:border-pulse-500/50">
+          </div>
+        </div>
+
+        <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-night-600">
+                  <th class="px-5 py-3 font-medium">项目</th>
+                  <th class="px-3 py-3 font-medium">链 / 赛道</th>
+                  <th class="px-3 py-3 font-medium">仓库</th>
+                  <th class="px-3 py-3 font-medium text-right">30D Commits</th>
+                  <th class="px-3 py-3 font-medium text-right">开发者</th>
+                  <th class="px-3 py-3 font-medium text-right">最近更新</th>
+                  <th class="px-5 py-3 font-medium text-right">状态</th>
+                </tr>
+              </thead>
+              <tbody id="projectsBody" class="divide-y divide-night-600/60"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="projectsEmpty" class="hidden text-center py-16 text-slate-500">
+          <div class="text-4xl mb-3">🛰️</div>
+          <p>没有匹配的项目</p>
+        <p class="text-xs mt-1">调整筛选条件，或在榜单同步后补录仓库映射</p>
+        </div>
+      </section>
+
+      <!-- ============ 页面：项目详情 ============ -->
+      <section id="page-detail" class="page hidden animate-fade-in">
+        <button id="detailBack" class="flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-200 mb-5 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+          返回项目库
+        </button>
+
+        <!-- 头部 -->
+        <div class="bg-night-800 border border-night-600 rounded-xl p-6 mb-4">
+          <div class="flex flex-wrap items-start gap-4">
+            <div id="detailLogo" class="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-500 to-slate-700 flex items-center justify-center text-xl font-bold text-white shadow-lg">Ξ</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-3 flex-wrap">
+                <h1 id="detailName" class="text-2xl font-bold text-slate-50">Ethereum</h1>
+                <span id="detailSymbol" class="text-sm font-mono px-2 py-0.5 rounded bg-night-700 text-slate-300">ETH · go-ethereum</span>
+              </div>
+              <div class="flex items-center gap-2 mt-2 flex-wrap" id="detailTags"></div>
+            </div>
+            <div class="ml-auto text-right">
+              <div class="text-xs text-slate-500">价格 / 市值</div>
+              <div class="num text-lg font-semibold text-slate-300 mt-0.5">V2 接入</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 指标行 -->
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4" id="detailMetrics"></div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+          <!-- 趋势图 -->
+          <div class="xl:col-span-2 bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-semibold text-slate-100">30 天 Commit 趋势</h2>
+              <span class="text-xs text-slate-500">悬停查看每日数值</span>
+            </div>
+            <div id="detailChart" class="flex items-end gap-[3px] h-40"></div>
+            <div class="flex justify-between text-[10px] text-slate-600 mt-2 num">
+              <span>30 天前</span><span>15 天前</span><span>今天</span>
+            </div>
+          </div>
+          <!-- 贡献者 -->
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <h2 class="font-semibold text-slate-100 mb-4">Top 贡献者 <span class="text-xs font-normal text-slate-500">近 30 天</span></h2>
+            <div id="detailContributors" class="space-y-3.5"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+          <!-- 最近 commits -->
+          <div class="xl:col-span-2 bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-night-600 flex items-center justify-between">
+              <h2 class="font-semibold text-slate-100">最近 Commits</h2>
+              <span class="text-xs text-slate-500">主分支 · 已排除 bot</span>
+            </div>
+            <div id="detailCommits" class="divide-y divide-night-600/60"></div>
+          </div>
+          <!-- On-chain 预留 -->
+          <div class="space-y-4">
+            <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-5">
+              <div class="flex items-center gap-2 mb-3">
+                <h2 class="font-semibold text-slate-300">On-chain 链上脉搏</h2>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-pulse-500/10 text-pulse-300 border border-pulse-500/20">V2 规划</span>
+              </div>
+              <p class="text-xs text-slate-500 leading-relaxed mb-4">大额转账、鲸鱼钱包流向、交易所流入流出与 Smart Money 信号将在此展示，并与开发活跃度交叉验证。</p>
+              <button data-page="whales" class="nav-item w-full py-2 text-xs font-medium text-pulse-300 bg-pulse-500/10 border border-pulse-500/20 rounded-lg hover:bg-pulse-500/20 transition-colors">预览大额交易页 →</button>
+            </div>
+            <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-5">
+              <div class="flex items-center gap-2 mb-2">
+                <h2 class="font-semibold text-slate-300">Market 市场脉搏</h2>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-400">V2+</span>
+              </div>
+              <p class="text-xs text-slate-500 leading-relaxed">价格、成交量、TVL 与市值将在此展示，用于"链上热、开发冷"类背离信号分析。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 页面：大额交易（V2 预览） ============ -->
+      <section id="page-whales" class="page hidden animate-fade-in">
+        <div class="flex flex-wrap items-center gap-3 mb-6">
+          <div>
+            <div class="flex items-center gap-3">
+              <h1 class="text-2xl font-bold text-slate-50">大额交易监控</h1>
+              <span class="text-[11px] font-semibold px-2 py-1 rounded-md bg-pulse-500/10 text-pulse-300 border border-pulse-500/20">V2 功能预览</span>
+            </div>
+            <p class="text-sm text-slate-500 mt-0.5">链上大额转账 · 交易所流入流出 · 鲸鱼动向（以下为示例数据）</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">24h 大额转账</div>
+            <div class="num text-3xl font-bold text-slate-50">184 <span class="text-sm font-normal text-slate-500">笔</span></div>
+            <div class="text-xs text-slate-500 mt-2">阈值 ≥ $1M</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">大额流入交易所</div>
+            <div class="num text-3xl font-bold text-rose-400">$4.2B</div>
+            <div class="text-xs text-slate-500 mt-2">潜在抛压信号</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">大额流出交易所</div>
+            <div class="num text-3xl font-bold text-emerald-400">$3.8B</div>
+            <div class="text-xs text-slate-500 mt-2">潜在囤币信号</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">交易所净流入</div>
+            <div class="num text-3xl font-bold text-slate-50">+$0.4B</div>
+            <div class="text-xs text-rose-400 mt-2">偏空 · 近 7 天均值</div>
+          </div>
+        </div>
+
+        <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-night-600 flex flex-wrap items-center gap-2">
+            <h2 class="font-semibold text-slate-100 mr-2">转账 Feed</h2>
+            <div id="whaleFilter" class="flex gap-1.5"></div>
+            <span class="ml-auto text-[11px] text-slate-500">数据源：公共 RPC / 节点（V2 实现）</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-night-600">
+                  <th class="px-5 py-3 font-medium">时间</th>
+                  <th class="px-3 py-3 font-medium">链 / 资产</th>
+                  <th class="px-3 py-3 font-medium text-right">数量</th>
+                  <th class="px-3 py-3 font-medium text-right">金额</th>
+                  <th class="px-3 py-3 font-medium">发送方 → 接收方</th>
+                  <th class="px-5 py-3 font-medium text-right">类型</th>
+                </tr>
+              </thead>
+              <tbody id="whalesBody" class="divide-y divide-night-600/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 页面：预警中心 ============ -->
+      <section id="page-alerts" class="page hidden animate-fade-in">
+        <div class="mb-6">
+          <h1 class="text-2xl font-bold text-slate-50">预警中心</h1>
+          <p class="text-sm text-slate-500 mt-0.5">开发活跃度异常自动预警 · V1 仅站内展示，推送渠道 V2 接入</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4" id="alertRules"></div>
+
+        <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-night-600 flex items-center justify-between">
+            <h2 class="font-semibold text-slate-100">触发记录</h2>
+            <span class="text-xs text-slate-500">最近 7 天 · <span class="num">5</span> 条</span>
+          </div>
+          <div id="alertsBody" class="divide-y divide-night-600/60"></div>
+        </div>
+      </section>
+
+      <!-- 免责声明 -->
+      <footer class="mt-10 pt-5 border-t border-night-600 text-[11px] text-slate-600 leading-relaxed">
+        ChainPulse 链脉 · 产品原型（V1 Crypto Code Radar）。数据范围：**市值 Top 300 币种**（榜单每日同步，每日 1 次全量采集），之外的项目不收录；跌出榜单的币种归档停采、默认隐藏，可开"显示已归档"查看。本页面所有数据均为演示用示例数据，不构成任何投资建议。
+        开发数据来源于 GitHub 公开信息，链上与市场数据为 V2 规划。
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 添加项目弹层 ============ -->
+<div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-night-900/80 backdrop-blur-sm" id="modalMask"></div>
+  <div class="relative bg-night-800 border border-night-500 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-slide-up">
+    <h2 class="text-lg font-bold text-slate-50 mb-1">补录仓库映射</h2>
+    <p class="text-xs text-slate-500 mb-5">项目列表每日自动同步市值 Top 300 榜单；此表单用于为新进榜币种补录 GitHub 仓库映射（演示原型，不会真实保存）</p>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1.5">项目名称 *</label>
+        <input id="fName" placeholder="如：Uniswap" class="w-full bg-night-700/60 border border-night-600 rounded-lg px-3 py-2.5 text-sm placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-pulse-500/30 focus:border-pulse-500/50">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">代币符号</label>
+          <input id="fSymbol" placeholder="如：UNI" class="w-full bg-night-700/60 border border-night-600 rounded-lg px-3 py-2.5 text-sm placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-pulse-500/30 focus:border-pulse-500/50">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">所属链</label>
+          <select id="fChain" class="w-full bg-night-700/60 border border-night-600 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pulse-500/30 focus:border-pulse-500/50">
+            <option>Ethereum</option><option>Solana</option><option>Layer2</option><option>多链</option><option>BSC</option><option>Cosmos</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1.5">GitHub 仓库（每行一个）*</label>
+        <textarea id="fRepos" rows="3" placeholder="BlockchainLabs-fi/v3-core&#10;BlockchainLabs-fi/v3-periphery" class="w-full bg-night-700/60 border border-night-600 rounded-lg px-3 py-2.5 text-sm font-mono placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-pulse-500/30 focus:border-pulse-500/50"></textarea>
+      </div>
+    </div>
+    <div class="flex gap-3 mt-6">
+      <button id="modalCancel" class="flex-1 py-2.5 text-sm font-medium text-slate-300 bg-night-700 hover:bg-night-600 rounded-lg transition-colors">取消</button>
+      <button id="modalSave" class="flex-1 py-2.5 text-sm font-medium text-ink bg-pulse-400 hover:bg-pulse-300 rounded-lg transition-colors">保存并采集</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-lg bg-slate-800 border border-night-500 text-sm text-slate-100 shadow-2xl animate-slide-up"></div>
+
+<script>
+/* ================= 示例数据 ================= */
+const CHAIN_COLORS = {
+  Bitcoin:'bg-orange-400', Ethereum:'bg-indigo-400', Solana:'bg-emerald-400', Layer2:'bg-sky-400',
+  DeFi:'bg-fuchsia-400', Infra:'bg-amber-400', 多链:'bg-slate-400', BSC:'bg-yellow-400', Cosmos:'bg-violet-400'
+};
+
+/* 市值 Top 300 币种（rank = 市值排名，榜单每日同步；此处为示例数据） */
+const PROJECTS = [
+  { name:'Bitcoin',     symbol:'BTC',  rank:1,   chain:'Bitcoin',  cat:'Infra',   repos:'bitcoin',         c30:281, dev:46,  add:'+88K',  del:'-52K',  ago:'18 分钟前', active:true },
+  { name:'Ethereum',    symbol:'ETH',  rank:2,   chain:'Ethereum', cat:'Infra',   repos:'go-ethereum +3',  c30:642, dev:87,  add:'+182K', del:'-96K',  ago:'11 分钟前', active:true },
+  { name:'Solana',      symbol:'SOL',  rank:3,   chain:'Solana',   cat:'Infra',   repos:'solana +2',       c30:598, dev:64,  add:'+141K', del:'-88K',  ago:'26 分钟前', active:true },
+  { name:'Reth',        symbol:'ETH',  rank:2,   chain:'Ethereum', cat:'Infra',   repos:'reth',            c30:431, dev:52,  add:'+96K',  del:'-41K',  ago:'42 分钟前', active:true },
+  { name:'Chainlink',   symbol:'LINK', rank:12,  chain:'多链',     cat:'Infra',   repos:'contracts +5',    c30:287, dev:58,  add:'+73K',  del:'-48K',  ago:'6 小时前',  active:true },
+  { name:'Sui',         symbol:'SUI',  rank:14,  chain:'Solana',   cat:'Infra',   repos:'sui',             c30:356, dev:61,  add:'+104K', del:'-63K',  ago:'9 小时前',  active:true },
+  { name:'Uniswap',     symbol:'UNI',  rank:22,  chain:'Ethereum', cat:'DeFi',    repos:'v3-core 等 +4',   c30:214, dev:31,  add:'+38K',  del:'-22K',  ago:'1 小时前',  active:true },
+  { name:'Polkadot SDK',symbol:'DOT',  rank:25,  chain:'多链',     cat:'Infra',   repos:'polkadot-sdk',    c30:389, dev:73,  add:'+120K', del:'-77K',  ago:'2 小时前',  active:true },
+  { name:'Aptos',       symbol:'APT',  rank:32,  chain:'多链',     cat:'Infra',   repos:'aptos-core',      c30:233, dev:39,  add:'+47K',  del:'-29K',  ago:'3 小时前',  active:true },
+  { name:'Arbitrum',    symbol:'ARB',  rank:38,  chain:'Layer2',   cat:'Layer2',  repos:'nitro',           c30:176, dev:28,  add:'+29K',  del:'-14K',  ago:'2 小时前',  active:true },
+  { name:'Aave',        symbol:'AAVE', rank:42,  chain:'Ethereum', cat:'DeFi',    repos:'v3-core +3',      c30:132, dev:22,  add:'+19K',  del:'-11K',  ago:'5 小时前',  active:true },
+  { name:'Optimism',    symbol:'OP',   rank:48,  chain:'Layer2',   cat:'Layer2',  repos:'optimism',        c30:241, dev:44,  add:'+51K',  del:'-33K',  ago:'3 小时前',  active:true },
+  { name:'Cosmos SDK',  symbol:'ATOM', rank:55,  chain:'Cosmos',   cat:'Infra',   repos:'cosmos-sdk',      c30:143, dev:33,  add:'+27K',  del:'-18K',  ago:'1 天前',    active:true },
+  { name:'Lido',        symbol:'LDO',  rank:68,  chain:'Ethereum', cat:'DeFi',    repos:'liquid-secur…',   c30:98,  dev:17,  add:'+12K',  del:'-7K',   ago:'8 小时前',  active:true },
+  { name:'PancakeSwap', symbol:'CAKE', rank:120, chain:'BSC',      cat:'DeFi',    repos:'v3-core +2',      c30:76,  dev:14,  add:'+9K',   del:'-5K',   ago:'1 天前',    active:true },
+  { name:'GhostChain',  symbol:'GHOST',rank:297, chain:'Ethereum', cat:'DeFi',    repos:'ghost-core',      c30:3,   dev:1,   add:'+0.4K', del:'-0.1K', ago:'34 天前',   active:true },
+  { name:'OldProtocol', symbol:'OLD',  rank:341, chain:'Ethereum', cat:'DeFi',    repos:'old-core',        c30:12,  dev:2,   add:'+1K',   del:'-0.6K', ago:'6 天前',    active:true, archived:true },
+];
+
+const FEED = [
+  { t:'3 分钟前',  type:'commit', p:'Reth',       text:'推送 3 个 commit 至 reth 主分支（+412 / -96）' },
+  { t:'11 分钟前', type:'commit', p:'Ethereum',   text:'推送 7 个 commit 至 go-ethereum 主分支（+862 / -211）' },
+  { t:'18 分钟前', type:'pr',     p:'Optimism',   text:'PR #12847「feat: fault-proof v2 gas 优化」被合并' },
+  { t:'26 分钟前', type:'commit', p:'Solana',     text:'推送 12 个 commit 至 solana 主分支（+1.4K / -388）' },
+  { t:'34 分钟前', type:'alert',  p:'GhostChain', text:'⚠️ 活跃度骤降：30D commits 环比 -92%' },
+  { t:'47 分钟前', type:'pr',     p:'Sui',        text:'PR #22108「perf: 共识流水线批处理」开启' },
+  { t:'1 小时前',  type:'release',p:'Chainlink',  text:'发布 v1.14.0 · CCIP 多链扩容' },
+  { t:'1 小时前',  type:'commit', p:'Polkadot SDK',text:'推送 9 个 commit（+1.1K / -542）' },
+  { t:'2 小时前',  type:'pr',     p:'Base',       text:'PR #886「fix: sequencer 提交重试」被合并' },
+  { t:'2 小时前',  type:'commit', p:'Uniswap',    text:'推送 2 个 commit 至 v3-core（+118 / -23）' },
+];
+
+const WHALES = [
+  { t:'14:32', chain:'Ethereum', asset:'ETH',  amount:'12,500 ETH',  usd:'$31.2M', from:'未知钱包',           to:'Binance',       type:'交易所流入' },
+  { t:'14:18', chain:'Ethereum', asset:'USDT', amount:'45,000,000',  usd:'$45.0M', from:'Binance',           to:'未知钱包',       type:'交易所流出' },
+  { t:'13:55', chain:'Solana',   asset:'SOL',  amount:'420,000 SOL', usd:'$58.4M', from:'Coinbase',          to:'冷钱包 0x7a…f2', type:'交易所流出' },
+  { t:'13:21', chain:'Ethereum', asset:'WBTC', amount:'380 WBTC',    usd:'$24.6M', from:'Kraken',            to:'未知钱包',       type:'交易所流出' },
+  { t:'12:47', chain:'Layer2',   asset:'ETH',  amount:'8,900 ETH',   usd:'$22.1M', from:'Arbitrum Bridge',   to:'Binance',       type:'跨链+流入' },
+  { t:'12:03', chain:'Ethereum', asset:'USDC', amount:'18,000,000',  usd:'$18.0M', from:'Circle 金库',        to:'Coinbase',      type:'交易所流入' },
+  { t:'11:38', chain:'Solana',   asset:'USDC', amount:'9,500,000',   usd:'$9.5M',  from:'未知钱包',           to:'Binance',       type:'交易所流入' },
+  { t:'10:52', chain:'Ethereum', asset:'ETH',  amount:'6,200 ETH',   usd:'$15.5M', from:'Lido 合约',          to:'未知钱包',       type:'赎回转出' },
+];
+
+const ALERTS = [
+  { sev:'high', p:'GhostChain', rule:'活跃度骤降', detail:'30D commits 环比 -92%（214 → 17）', time:'34 分钟前' },
+  { sev:'high', p:'GhostChain', rule:'长期停更',   detail:'主分支已 34 天无 commit',           time:'2 小时前' },
+  { sev:'mid',  p:'Sui',        rule:'异常激增',   detail:'单日 commits 为 30 天中位数 6.2 倍', time:'5 小时前' },
+  { sev:'mid',  p:'Lido',       rule:'贡献者集中', detail:'Top1 贡献者占比升至 71%',           time:'昨天' },
+  { sev:'low',  p:'PancakeSwap',rule:'活跃度骤降', detail:'30D commits 环比 -55%（168 → 76）', time:'昨天' },
+];
+
+const RULES = [
+  { name:'活跃度骤降', desc:'30D commits 环比降幅 ≥ 50%', on:true },
+  { name:'长期停更',   desc:'主分支 ≥ 30 天无 commit',    on:true },
+  { name:'异常激增',   desc:'单日 commits ≥ 中位数 5 倍',  on:true },
+];
+
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US');
+function seeded(str){ let h=2166136261; for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)} return ()=>{h=Math.imul(h^h>>>15,2246822519);h=Math.imul(h^h>>>13,3266489917);return ((h^=h>>>16)>>>0)/4294967296} }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),2600); }
+
+function chainDot(chain){ return `<span class="inline-block w-2 h-2 rounded-full ${CHAIN_COLORS[chain]||'bg-slate-400'} mr-1.5"></span>`; }
+function trendBars(p){
+  const r=seeded(p.name); let s='';
+  for(let i=0;i<12;i++){ const h=18+Math.round(r()*70); s+=`<div class="bar w-1.5 rounded-sm ${i>=9?'bg-pulse-400/80':'bg-pulse-500/30'}" style="height:${h}%"></div>`; }
+  return `<div class="flex items-end gap-[2px] h-7 justify-center">${s}</div>`;
+}
+function activityLevel(p){
+  const score = p.c30/8 + p.dev*2;
+  if(score>120) return '<span class="text-emerald-400">●●●</span>';
+  if(score>60)  return '<span class="text-amber-400">●●</span>';
+  return '<span class="text-rose-400">●</span>';
+}
+
+/* ================= Dashboard ================= */
+function renderLeaderboard(){
+  const rows=[...PROJECTS].filter(p=>!p.archived).sort((a,b)=>b.c30-a.c30);
+  $('leaderboardBody').innerHTML = rows.map((p,i)=>`
+    <tr class="hover:bg-night-700/40 cursor-pointer transition-colors" onclick="openDetail('${p.name}')">
+      <td class="px-5 py-3.5 num text-slate-500">${i+1}</td>
+      <td class="px-3 py-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-md bg-night-600 flex items-center justify-center text-xs font-bold text-slate-300">${p.symbol[0]}</div>
+          <div><div class="font-medium text-slate-100">${p.name}</div><div class="text-[11px] text-slate-500">市值 #${p.rank} · ${p.symbol} · ${p.cat}</div></div>
+        </div>
+      </td>
+      <td class="px-3 py-3.5 text-right"><span class="num font-semibold text-slate-100">${fmt(p.c30)}</span></td>
+      <td class="px-3 py-3.5 text-right num text-slate-300">${p.dev}</td>
+      <td class="px-3 py-3.5 text-right num text-xs"><span class="text-emerald-400">${p.add}</span> <span class="text-rose-400">${p.del}</span></td>
+      <td class="px-3 py-3.5">${trendBars(p)}</td>
+      <td class="px-5 py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">${p.ago}</td>
+    </tr>`).join('');
+}
+function renderFeed(){
+  $('feedList').innerHTML = FEED.map(f=>{
+    const ic={commit:['#','bg-pulse-500/15 text-pulse-300'],pr:['⇄','bg-violet-500/15 text-violet-300'],release:['◈','bg-amber-500/15 text-amber-300'],alert:['!','bg-rose-500/15 text-rose-300']}[f.type];
+    return `<div class="px-5 py-3.5 flex gap-3 hover:bg-night-700/30 transition-colors cursor-pointer" onclick="openDetail('${f.p}')">
+      <div class="w-6 h-6 rounded-md ${ic[1]} flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">${ic[0]}</div>
+      <div class="min-w-0">
+        <div class="text-sm text-slate-200 leading-snug"><span class="font-medium text-slate-100">${f.p}</span> ${f.text}</div>
+        <div class="text-[11px] text-slate-500 mt-1">${f.t}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderDashAlerts(){
+  $('dashAlerts').innerHTML = ALERTS.slice(0,3).map(a=>`
+    <div class="flex items-start gap-2.5 text-sm">
+      <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${a.sev==='high'?'bg-rose-400':a.sev==='mid'?'bg-amber-400':'bg-slate-500'}"></span>
+      <div class="min-w-0">
+        <span class="text-slate-200 font-medium">${a.p}</span>
+        <span class="text-slate-500"> · ${a.rule}</span>
+        <div class="text-[11px] text-slate-500 mt-0.5 num">${a.detail} · ${a.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ================= 项目库 ================= */
+let chainSel='全部', kw='';
+function renderChainFilter(){
+  const chains=['全部','Top 100','Bitcoin','Ethereum','Solana','Layer2','DeFi','Infra','BSC','Cosmos'];
+  $('chainFilter').innerHTML = chains.map(c=>`
+    <button onclick="setChain('${c}')" class="px-3.5 py-1.5 text-xs font-medium rounded-full border transition-colors ${chainSel===c?'bg-pulse-400 text-ink border-pulse-400':'bg-night-700/60 text-slate-300 border-night-600 hover:border-slate-500'}">${c}</button>`).join('');
+}
+function setChain(c){ chainSel=c; renderChainFilter(); renderProjects(); }
+let showArchived=false;
+function renderProjects(){
+  let list = PROJECTS.filter(p=>{
+    if(!showArchived && p.archived) return false;
+    if(chainSel==='Top 100' && p.rank>100) return false;
+    if(chainSel!=='全部' && chainSel!=='Top 100' && p.chain!==chainSel && p.cat!==chainSel) return false;
+    if(kw && !(p.name+p.symbol+p.repos).toLowerCase().includes(kw)) return false;
+    return true;
+  });
+  list = [...list].sort((a,b)=>a.rank-b.rank);
+  $('projectsEmpty').classList.toggle('hidden', list.length>0);
+  $('projectsBody').innerHTML = list.map(p=>`
+    <tr class="hover:bg-night-700/40 cursor-pointer transition-colors ${p.archived?'opacity-60':''}" onclick="openDetail('${p.name}')">
+      <td class="px-5 py-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-md bg-night-600 flex items-center justify-center text-xs font-bold text-slate-300">${p.symbol[0]}</div>
+          <div><div class="font-medium text-slate-100">${p.name}</div><div class="text-[11px] text-slate-500">市值 #${p.rank} · ${p.symbol}</div></div>
+        </div>
+      </td>
+      <td class="px-3 py-3.5 text-xs text-slate-400 whitespace-nowrap">${chainDot(p.chain)}${p.chain} <span class="text-slate-600">/ ${p.cat}</span></td>
+      <td class="px-3 py-3.5 text-xs font-mono text-slate-400">${p.repos}</td>
+      <td class="px-3 py-3.5 text-right num font-semibold text-slate-100">${fmt(p.c30)}</td>
+      <td class="px-3 py-3.5 text-right num text-slate-300">${p.dev}</td>
+      <td class="px-3 py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">${p.ago}</td>
+      <td class="px-5 py-3.5 text-right whitespace-nowrap">${p.archived?'<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-500/15 text-slate-500">已归档</span>':activityLevel(p)}</td>
+    </tr>`).join('');
+}
+
+/* ================= 项目详情 ================= */
+let currentProject=null;
+function openDetail(name){
+  const p = PROJECTS.find(x=>x.name===name) || PROJECTS[0];
+  currentProject=p;
+  $('detailName').textContent=p.name;
+  $('detailSymbol').textContent=`${p.symbol} · ${p.repos}`;
+  $('detailLogo').textContent=p.symbol[0];
+  $('detailLogo').className=`w-14 h-14 rounded-xl bg-gradient-to-br from-pulse-400 to-pulse-600 flex items-center justify-center text-xl font-bold text-ink shadow-lg shadow-pulse-500/20`;
+  $('detailTags').innerHTML=`
+    <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${chainDot(p.chain)}${p.chain}</span>
+    <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${p.cat}</span>
+    <span class="text-xs px-2.5 py-1 rounded-md bg-pulse-500/10 text-pulse-300 border border-pulse-500/20 num">市值排名 #${p.rank}</span>
+    <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">采集正常 · ${p.ago}同步</span>`;
+  const m=[
+    ['30D Commits',fmt(p.c30),'—'],['7D Commits',fmt(Math.round(p.c30*0.23)),'↑ 6%'],
+    ['活跃开发者',p.dev,'↑ 2'],['代码增删(30D)',`${p.add} / ${p.del}`,'—'],
+    ['贡献者集中度',(0.3+seeded(p.name)()*0.4).toFixed(2),'风险中性'],['最近更新',p.ago,''],
+  ];
+  $('detailMetrics').innerHTML=m.map(x=>`
+    <div class="bg-night-800 border border-night-600 rounded-xl p-4">
+      <div class="text-[11px] text-slate-500 mb-1.5">${x[0]}</div>
+      <div class="num text-lg font-bold text-slate-50 truncate">${x[1]}</div>
+      <div class="text-[11px] text-slate-500 mt-1">${x[2]}</div>
+    </div>`).join('');
+  const r=seeded(p.name+'c'); let bars='',max=0;
+  const vals=Array.from({length:30},()=>Math.round(4+r()*Math.max(12,p.c30/22)));
+  max=Math.max(...vals);
+  bars=vals.map((v,i)=>`<div class="bar flex-1 rounded-t-sm ${i>=24?'bg-pulse-400':'bg-pulse-500/35'} hover:bg-pulse-300" style="height:${Math.max(4,Math.round(v/max*100))}%" title="D-${30-i}：${v} commits"></div>`).join('');
+  $('detailChart').innerHTML=bars;
+  const cr=[[' alice-dev','核心维护者',38],[' bob-protocol','研究员',24],[' carol-rs','核心维护者',17],[' dave-core','协议',12],[' erin-labs','贡献者',9]];
+  $('detailContributors').innerHTML=cr.map(c=>{
+    const pc=Math.round(c[2]/cr.reduce((s,x)=>s+x[2],0)*100);
+    return `<div>
+      <div class="flex items-center gap-2.5 text-sm">
+        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-slate-500 to-slate-700 flex items-center justify-center text-[11px] font-bold text-white">${c[0].trim()[0]}</div>
+        <span class="font-mono text-slate-200">${c[0]}</span>
+        <span class="text-[11px] text-slate-500">${c[1]}</span>
+        <span class="ml-auto num text-slate-400 text-xs">${c[2]} commits</span>
+      </div>
+      <div class="h-1 rounded-full bg-night-600 mt-1.5 ml-9"><div class="h-1 rounded-full bg-pulse-400/70" style="width:${pc}%"></div></div>
+    </div>`;
+  }).join('');
+  const msgs=['feat: 引入新版状态根验证流程','fix: 修复 peer 同步边界条件','refactor: 精简 MPT 遍历路径','perf: 批量签名验证提速 18%','docs: 更新节点运维手册','fix: release 版本号回退处理'];
+  $('detailCommits').innerHTML=msgs.map((msg,i)=>{
+    const r2=seeded(msg); const a=Math.round(20+r2()*900), d=Math.round(5+r2()*a*0.6);
+    return `<div class="px-5 py-3 flex items-center gap-3 text-sm hover:bg-night-700/30 transition-colors">
+      <span class="font-mono text-xs text-pulse-300 shrink-0">${(r2()*0xfffffff|0).toString(16).padStart(7,'0').slice(0,7)}</span>
+      <span class="text-slate-200 truncate min-w-0">${msg}</span>
+      <span class="ml-auto text-[11px] text-slate-500 shrink-0 hidden sm:inline">D-${i+1}</span>
+      <span class="num text-[11px] shrink-0 w-24 text-right"><span class="text-emerald-400">+${a}</span> <span class="text-rose-400">-${d}</span></span>
+    </div>`;
+  }).join('');
+  showPage('detail');
+}
+
+/* ================= 大额交易 ================= */
+let whaleSel='全部';
+function renderWhaleFilter(){
+  const opts=['全部','≥ $10M','≥ $50M','仅交易所'];
+  $('whaleFilter').innerHTML=opts.map(o=>`
+    <button onclick="setWhale('${o}')" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${whaleSel===o?'bg-pulse-400 text-ink border-pulse-400':'bg-night-700/60 text-slate-300 border-night-600 hover:border-slate-500'}">${o}</button>`).join('');
+}
+function setWhale(o){ whaleSel=o; renderWhaleFilter(); renderWhales(); }
+function usdNum(s){ return parseFloat(s.replace(/[$,]/g,'')); }
+function renderWhales(){
+  const list=WHALES.filter(w=>{
+    const v=usdNum(w.usd);
+    if(whaleSel==='≥ $10M') return v>=10e6;
+    if(whaleSel==='≥ $50M') return v>=50e6;
+    if(whaleSel==='仅交易所') return w.type.includes('交易所');
+    return true;
+  });
+  $('whalesBody').innerHTML=list.map(w=>`
+    <tr class="hover:bg-night-700/40 transition-colors">
+      <td class="px-5 py-3.5 num text-slate-400 text-xs whitespace-nowrap">今天 ${w.t}</td>
+      <td class="px-3 py-3.5 text-xs whitespace-nowrap">${chainDot(w.chain)}<span class="text-slate-300">${w.chain}</span> <span class="font-mono text-slate-500">· ${w.asset}</span></td>
+      <td class="px-3 py-3.5 text-right num font-medium text-slate-200 whitespace-nowrap">${w.amount}</td>
+      <td class="px-3 py-3.5 text-right num font-semibold text-slate-100 whitespace-nowrap">${w.usd}</td>
+      <td class="px-3 py-3.5 text-xs text-slate-400 whitespace-nowrap">${w.from} <span class="text-slate-600 mx-1">→</span> <span class="text-slate-300">${w.to}</span></td>
+      <td class="px-5 py-3.5 text-right whitespace-nowrap">
+        <span class="text-[11px] px-2 py-1 rounded-md ${w.type==='交易所流出'?'bg-emerald-500/10 text-emerald-400':w.type==='交易所流入'?'bg-rose-500/10 text-rose-400':'bg-slate-500/10 text-slate-400'}">${w.type}</span>
+      </td>
+    </tr>`).join('');
+}
+
+/* ================= 预警中心 ================= */
+function renderAlerts(){
+  $('alertRules').innerHTML=RULES.map((r,i)=>`
+    <div class="bg-night-800 border border-night-600 rounded-xl p-5 flex items-start gap-3">
+      <div class="flex-1">
+        <div class="font-medium text-slate-100 text-sm">${r.name}</div>
+        <div class="text-xs text-slate-500 mt-1">${r.desc}</div>
+      </div>
+      <button onclick="toggleRule(${i})" class="relative w-10 h-6 rounded-full transition-colors shrink-0 ${r.on?'bg-pulse-500':'bg-night-500'}">
+        <span class="absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${r.on?'left-[18px]':'left-0.5'}"></span>
+      </button>
+    </div>`).join('');
+  $('alertsBody').innerHTML=ALERTS.map(a=>`
+    <div class="px-5 py-4 flex items-start gap-3.5 hover:bg-night-700/30 transition-colors">
+      <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${a.sev==='high'?'bg-rose-400':a.sev==='mid'?'bg-amber-400':'bg-slate-500'}"></span>
+      <div class="min-w-0 flex-1">
+        <div class="text-sm"><span class="font-semibold text-slate-100 cursor-pointer hover:text-pulse-300" onclick="openDetail('${a.p}')">${a.p}</span>
+          <span class="ml-2 text-[11px] px-2 py-0.5 rounded bg-night-700 text-slate-400">${a.rule}</span></div>
+        <div class="text-xs text-slate-500 mt-1 num">${a.detail}</div>
+      </div>
+      <div class="text-xs text-slate-500 shrink-0">${a.time}</div>
+    </div>`).join('');
+}
+function toggleRule(i){ RULES[i].on=!RULES[i].on; renderAlerts(); toast(`规则「${RULES[i].name}」已${RULES[i].on?'启用':'停用'}（演示）`); }
+
+/* ================= 路由 ================= */
+const TITLES={dashboard:'项目雷达',projects:'项目库',whales:'大额交易',alerts:'预警中心'};
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  const pg=$('page-'+id); if(pg){ pg.classList.remove('hidden'); pg.classList.add('animate-fade-in'); }
+  document.querySelectorAll('#sideNav .nav-item').forEach(a=>{
+    a.classList.toggle('nav-active', a.dataset.page===id);
+  });
+  document.querySelectorAll('.nav-item-m').forEach(b=>{
+    b.classList.toggle('nav-active', b.dataset.page===id);
+  });
+  window.scrollTo({top:0});
+}
+document.addEventListener('click',e=>{
+  const nav=e.target.closest('[data-page]');
+  if(nav){ e.preventDefault(); showPage(nav.dataset.page); }
+});
+$('detailBack').addEventListener('click',()=>showPage('projects'));
+$('projectSearch').addEventListener('input',e=>{ kw=e.target.value.trim().toLowerCase(); renderProjects(); });
+$('archivedToggle').addEventListener('change',e=>{ showArchived=e.target.checked; renderProjects(); });
+$('dashSearch').addEventListener('input',e=>{
+  kw=e.target.value.trim().toLowerCase(); chainSel='全部';
+  showPage('projects'); renderChainFilter(); renderProjects(); $('projectSearch').value=kw;
+});
+
+/* 添加项目弹层 */
+$('addProjectBtn').addEventListener('click',()=>$('addModal').classList.remove('hidden'));
+const closeModal=()=>{ $('addModal').classList.add('hidden'); ['fName','fSymbol','fRepos'].forEach(id=>$(id).value=''); };
+$('modalCancel').addEventListener('click',closeModal);
+$('modalMask').addEventListener('click',closeModal);
+$('modalSave').addEventListener('click',()=>{
+  const n=$('fName').value.trim(), r=$('fRepos').value.trim();
+  if(!n||!r){ toast('请至少填写项目名称与 GitHub 仓库'); return; }
+  closeModal();
+  toast(`「${n}」仓库映射已保存，首次采集中…（演示原型，数据未真实保存）`);
+});
+
+/* ================= 明暗主题 ================= */
+function applyTheme(light){
+  document.documentElement.classList.toggle('light', light);
+  try{ localStorage.setItem('chainpulse-theme', light?'light':'dark'); }catch(e){}
+}
+document.querySelectorAll('.theme-toggle').forEach(btn=>{
+  btn.addEventListener('click',()=>applyTheme(!document.documentElement.classList.contains('light')));
+});
+try{ if(localStorage.getItem('chainpulse-theme')==='light') applyTheme(true); }catch(e){}
+
+/* ================= 初始化 ================= */
+renderLeaderboard(); renderFeed(); renderDashAlerts();
+renderChainFilter(); renderProjects();
+renderWhaleFilter(); renderWhales(); renderAlerts();
+showPage('dashboard');
+</script>
+</body>
+</html>

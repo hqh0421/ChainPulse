@@ -1,0 +1,170 @@
+'use strict';
+/** 步骤3：逐仓库增量采集 commits/release/PR → 入库 → 聚合事件与预警
+ *  用法：node src/collect.js [--limit 10]
+ *  建议设置 GITHUB_TOKEN（提升限额 60/h → 5000/h）；stats 补抓上限可用 GITHUB_STATS_CAP 调整
+ */
+const { ghPaginate, ghRepo, ghCommitDetail, ghLatestRelease, isDocOnly } = require('./lib/gh');
+const { sleep } = require('./lib/http');
+const db = require('./db');
+
+const args = process.argv.slice(2);
+const limit = Number(args[args.indexOf('--limit') + 1]) || Infinity;
+const STATS_CAP = Number(process.env.GITHUB_STATS_CAP) || (process.env.GITHUB_TOKEN ? 150 : 40);
+const DAY = 86400e3;
+const since60 = new Date(Date.now() - 60 * DAY).toISOString();
+const now = () => new Date().toISOString();
+
+const upCommit = db.prepare(`
+  INSERT INTO commits (repo_id, sha, author_name, author_login, committed_at, message, stats_fetched)
+  VALUES (?, ?, ?, ?, ?, ?, 0)
+  ON CONFLICT(repo_id, sha) DO NOTHING
+`);
+const setStats = db.prepare(`UPDATE commits SET additions=?, deletions=?, doc_only=?, stats_fetched=1 WHERE id=?`);
+const updRepo = db.prepare(`UPDATE repos SET stars=?, pushed_at=?, last_collect=?, last_commit_sha=?, prs_24h=?, prs_30d=? WHERE id=?`);
+const insEvent = db.prepare(`INSERT INTO events (coin_id, repo_id, type, text, adds, dels, occurred_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+const upAlert = db.prepare(`
+  INSERT INTO alerts (coin_id, rule, severity, detail, created_at, last_seen) VALUES (?, ?, ?, ?, ?, ?)
+  ON CONFLICT(coin_id, rule) DO UPDATE SET severity=excluded.severity, detail=excluded.detail, last_seen=excluded.last_seen
+`);
+
+/** 剔除 bot 贡献（启发式：login/name 含 bot 或 web-flow） */
+const notBot = `AND (COALESCE(author_login,'') NOT LIKE '%bot%' AND COALESCE(author_name,'') NOT LIKE '%bot%' AND COALESCE(author_login,'') != 'web-flow')`;
+
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+}
+
+function raiseAlert(coinId, rule, severity, detail) {
+  upAlert.run(coinId, rule, severity, detail, now(), now());
+  console.log(`  [预警] ${rule}: ${detail}`);
+}
+
+async function collectRepo(repo, coin) {
+  const full = repo.full_name;
+  const log = tag => process.stdout.write(`  ${full} ${tag}\n`);
+
+  // 1) 仓库元信息
+  const meta = await ghRepo(full);
+  if (!meta) { log('→ 仓库不可访问，跳过'); return; }
+
+  // 2) 近 60 天 commits（支持 30 天环比骤降判定）
+  const list = await ghPaginate(`/repos/${full}/commits`, { since: since60, maxPages: 6 });
+  let inserted = 0;
+  for (const c of list) {
+    const r = upCommit.run(repo.id, c.sha, c.commit.author.name, c.author && c.author.login, c.commit.author.date, (c.commit.message || '').split('\n')[0].slice(0, 120));
+    if (r.changes > 0) inserted++;
+  }
+
+  // 3) 补抓增删行数（最新的优先，上限 STATS_CAP）
+  const pending = db.prepare(`SELECT id, sha FROM commits WHERE repo_id=? AND stats_fetched=0 ORDER BY committed_at DESC LIMIT ?`).all(repo.id, STATS_CAP);
+  let adds = 0, dels = 0;
+  for (const row of pending) {
+    const detail = await ghCommitDetail(full, row.sha);
+    if (detail && detail.stats) {
+      const a = detail.stats.additions || 0, d = detail.stats.deletions || 0;
+      setStats.run(a, d, isDocOnly(detail.files) ? 1 : 0, row.id);
+      adds += a; dels += d;
+    } else {
+      setStats.run(null, null, 0, row.id);
+    }
+    await sleep(150);
+  }
+
+  // 4) Release 事件（高优先级）
+  const rel = await ghLatestRelease(full);
+  if (rel && rel.published_at && new Date(rel.published_at) > new Date(Date.now() - 7 * DAY)) {
+    insEvent.run(coin.id, repo.id, 'release', `发布 ${rel.tag_name} · ${(rel.name || '').slice(0, 60)}`, 0, 0, rel.published_at, now());
+  }
+
+  // 5) PR 计数（近 24h / 30d，最多 3 页，超出部分忽略并近似）
+  const pulls = await ghPaginate(`/repos/${full}/pulls`, { maxPages: 3 });
+  const prs24 = pulls.filter(p => new Date(p.created_at) > new Date(Date.now() - DAY)).length;
+  const prs30 = pulls.filter(p => new Date(p.created_at) > new Date(Date.now() - 30 * DAY)).length;
+
+  // 6) 新 commit 聚合为一条动态事件
+  const latest = list[0];
+  if (inserted > 0 && latest) {
+    insEvent.run(coin.id, repo.id, 'commit',
+      `推送 ${inserted} 个 commit 至 ${repo.name}${pending.length ? `（+${adds} / -${dels}）` : ''}`,
+      adds, dels, latest.commit.author.date, now());
+  }
+
+  updRepo.run(meta.stargazers_count || 0, meta.pushed_at || null, now(), latest ? latest.sha : repo.last_commit_sha, prs24, prs30, repo.id);
+  log(`→ commits60d ${list.length}（新增 ${inserted}）· +${adds}/-${dels} · PR24h ${prs24}`);
+  return { inserted };
+}
+
+/** 预警规则（PRD F-007：骤降 ≥50%、停更 ≥30 天、单日激增 ≥5×中位数、Top1 集中度 ≥70%） */
+function computeAlerts(coin) {
+  // 只对已采集过的仓库判定（last_collect 非空）——未采集 ≠ 停更
+  const repoRows = db.prepare(`SELECT id, full_name, pushed_at, last_collect FROM repos WHERE coin_id=? AND last_collect IS NOT NULL`).all(coin.id);
+  for (const repo of repoRows) {
+    const rid = repo.id;
+    const core30 = db.prepare(`SELECT COUNT(*) n FROM commits WHERE repo_id=${rid} AND doc_only=0 ${notBot} AND committed_at >= datetime('now','-30 days')`).get().n;
+    const corePrev30 = db.prepare(`SELECT COUNT(*) n FROM commits WHERE repo_id=${rid} AND doc_only=0 ${notBot} AND committed_at < datetime('now','-30 days') AND committed_at >= datetime('now','-60 days')`).get().n;
+    const lastAt = db.prepare(`SELECT MAX(committed_at) t FROM commits WHERE repo_id=${rid} AND doc_only=0 ${notBot}`).get().t;
+    const label = `${coin.name}(${repo.full_name})`;
+
+    if (!lastAt || new Date(lastAt) < new Date(Date.now() - 30 * DAY)) {
+      raiseAlert(coin.id, '长期停更', 'high', `${label} 主分支已 30 天以上无有效 commit`);
+      continue;
+    }
+    if (corePrev30 >= 10 && core30 <= corePrev30 * 0.5) {
+      const pct = Math.round((1 - core30 / corePrev30) * 100);
+      raiseAlert(coin.id, '活跃度骤降', pct >= 80 ? 'high' : 'mid', `${label} 30D commits 环比 -${pct}%（${corePrev30} → ${core30}）`);
+    }
+    // 单日激增：近 30 天某日 ≥ 5 × 活跃日中位数
+    const days = dailyCountsSql(rid, 30, 0);
+    const active = days.filter(d => d.n > 0).map(d => d.n);
+    const m = median(active);
+    const spike = active.length ? Math.max(...active) : 0;
+    if (m >= 2 && spike >= 5 * m && spike >= 10) {
+      raiseAlert(coin.id, '异常激增', 'mid', `${label} 单日 commits 达 ${spike}，为活跃日中位数（${m}）的 ${Math.round(spike / m)} 倍`);
+    }
+    // 贡献者集中度
+    if (core30 >= 20) {
+      const top = db.prepare(`SELECT COALESCE(author_login, author_name) a, COUNT(*) n FROM commits WHERE repo_id=${rid} AND doc_only=0 ${notBot} AND committed_at >= datetime('now','-30 days') GROUP BY a ORDER BY n DESC LIMIT 1`).get();
+      if (top && top.n / core30 >= 0.7) {
+        raiseAlert(coin.id, '贡献者集中', 'low', `${label} Top1 贡献者 ${top.a} 占 30D commits 的 ${Math.round(top.n / core30 * 100)}%`);
+      }
+    }
+  }
+}
+function dailyCountsSql(rid, from, to) {
+  return db.prepare(`SELECT date(committed_at) d, COUNT(*) n FROM commits WHERE repo_id=${rid} AND doc_only=0 ${notBot} AND committed_at <= datetime('now','-${to} days') AND committed_at >= datetime('now','-${from} days') GROUP BY d`).all();
+}
+
+async function main() {
+  // 每日增量：20 小时内已采集的仓库跳过（PRD 口径每日一采；新仓库 last_collect 为空必采）
+  const repos = db.prepare(`
+    SELECT r.*, c.name AS coin_name, c.cg_id FROM repos r JOIN coins c ON c.id=r.coin_id
+    WHERE c.status='active' AND (r.last_collect IS NULL OR r.last_collect < datetime('now','-20 hours'))
+    ORDER BY c.rank LIMIT ?
+  `).all(limit === Infinity ? -1 : limit);
+  const skipped = db.prepare(`
+    SELECT COUNT(*) n FROM repos r JOIN coins c ON c.id=r.coin_id
+    WHERE c.status='active' AND r.last_collect >= datetime('now','-20 hours')`).get().n;
+  console.log(`待采集仓库：${repos.length}（20 小时内已采 ${skipped} 个跳过）${process.env.GITHUB_TOKEN ? '' : '（无 GITHUB_TOKEN，限额 60/h，建议先 --limit 5）'}`);
+
+  for (const repo of repos) {
+    try {
+      await collectRepo(repo, { id: repo.coin_id, name: repo.coin_name });
+    } catch (e) {
+      console.error(`  ${repo.full_name} 采集失败：${e.message}`);
+    }
+    await sleep(400);
+  }
+
+  console.log('计算预警…');
+  const coins = db.prepare(`SELECT DISTINCT coin_id FROM repos WHERE coin_id IN (SELECT id FROM coins WHERE status='active')`).all();
+  for (const { coin_id } of coins) {
+    const coin = db.prepare(`SELECT * FROM coins WHERE id=?`).get(coin_id);
+    computeAlerts(coin);
+  }
+  const ev = db.prepare(`SELECT COUNT(*) n FROM events`).get().n;
+  const al = db.prepare(`SELECT COUNT(*) n FROM alerts`).get().n;
+  console.log(`采集完成：events=${ev} alerts=${al}`);
+}
+main().catch(e => { console.error(e); process.exit(1); });

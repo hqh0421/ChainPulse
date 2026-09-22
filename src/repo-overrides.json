@@ -1,0 +1,5 @@
+{
+  "binancecoin": "bnb-chain/bsc",
+  "solana": "anza-xyz/agave",
+  "tether": { "repo": "tetherto/wdk", "non_protocol": true }
+}
