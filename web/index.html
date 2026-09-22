@@ -534,7 +534,7 @@ async function openDetail(id){
     <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${chainDot(coin.chain || '多链')}${coin.chain || '多链'}</span>
     <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${coin.category || '—'}</span>
     <span class="text-xs px-2.5 py-1 rounded-md bg-pulse-500/10 text-pulse-300 border border-pulse-500/20 num">市值排名 #${coin.rank ?? '—'}</span>
-    <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">${coin.status === 'archived' ? '已归档（跌出 Top 300）' : '采集正常 · ' + timeAgo(m.last_push) + '更新'}</span>
+    <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">${coin.status === 'archived' ? '已归档（跌出 Top 300）' : (m.last_push ? '采集正常 · ' + timeAgo(m.last_push) + '更新' : '无公开协议代码提交')}</span>
     ${nonProtoRepos.map(r => `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20" title="发行方周边工具仓库，不计入活跃度指标">非协议代码: ${r.full_name}</span>`).join('')}`;
 
   const metrics = [

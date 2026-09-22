@@ -83,23 +83,23 @@ const server = http.createServer(async (req, res) => {
       const trend = db.prepare(`
         SELECT d AS date, SUM(n) AS count FROM (
           SELECT date(cm.committed_at) d, COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
-          WHERE r.coin_id=? AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-30 days')
+          WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-30 days')
           GROUP BY r.id, d)
         GROUP BY d ORDER BY d`).all(id);
       const contributors = db.prepare(`
         SELECT COALESCE(cm.author_login, cm.author_name) AS author, COUNT(*) AS commits
         FROM commits cm JOIN repos r ON r.id=cm.repo_id
-        WHERE r.coin_id=? AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-30 days')
+        WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-30 days')
         GROUP BY author ORDER BY commits DESC LIMIT 5`).all(id);
       const recent = db.prepare(`
         SELECT cm.sha, cm.author_login AS author, cm.committed_at AS time, cm.message, cm.additions AS adds, cm.deletions AS dels
         FROM commits cm JOIN repos r ON r.id=cm.repo_id
-        WHERE r.coin_id=? AND cm.doc_only=0 ${BOT}
+        WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
         ORDER BY cm.committed_at DESC LIMIT 8`).all(id);
       const alerts = db.prepare(`SELECT rule, severity, detail, last_seen FROM alerts WHERE coin_id=? ORDER BY last_seen DESC`).all(id);
       const prev30 = db.prepare(`
         SELECT COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
-        WHERE r.coin_id=? AND cm.doc_only=0 ${BOT}
+        WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
           AND cm.committed_at < datetime('now','-30 days') AND cm.committed_at >= datetime('now','-60 days')`).get(id).n;
       return json(res, 200, { coin, metrics, repos, trend, contributors, recent, alerts, prev30 });
     }
