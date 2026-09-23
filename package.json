@@ -8,7 +8,8 @@
     "sync-coins": "node src/sync-coins.js",
     "map-repos": "node src/map-repos.js",
     "collect": "node src/collect.js",
-    "dev": "node src/api.js"
+    "dev": "node src/api.js",
+    "discover": "node src/discover-web.js"
   },
   "engines": {
     "node": ">=24"
