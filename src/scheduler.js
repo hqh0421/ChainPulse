@@ -1,0 +1,102 @@
+'use strict';
+/** 内置调度引擎：定时自动执行 榜单同步 → 仓库映射 → 增量采集 → 数据清理
+ *  由 api.js 启动；状态通过 /api/scheduler 暴露；支持手动触发（runCycle）。
+ */
+const { execFile } = require('node:child_process');
+const path = require('node:path');
+const db = require('./db');
+
+// 调度间隔（小时），可用 SCHEDULE_INTERVAL_H 覆盖；默认 6 小时（一天 4 轮，满足"一天内全量更新"）
+const INTERVAL_H = Number(process.env.SCHEDULE_INTERVAL_H) || 6;
+// 单步超时（毫秒）
+const STEP_TIMEOUT = Number(process.env.SCHEDULE_STEP_TIMEOUT_MIN || 60) * 60 * 1000;
+
+const state = {
+  running: false,
+  runningStep: null,
+  lastRun: null,   // { startedAt, finishedAt, steps, trigger, ok }
+  nextRunAt: null,
+  history: [],     // 最近 200 条调度日志
+};
+
+function log(line) {
+  const ts = new Date().toISOString();
+  console.log(`[scheduler ${ts}] ${line}`);
+  state.history.unshift({ ts, line });
+  if (state.history.length > 200) state.history.length = 200;
+}
+
+/** 以子进程运行采集脚本（环境变量/代理/token 池自动继承），返回 { ok, output } */
+function runStep(script, args, timeoutMs) {
+  return new Promise(resolve => {
+    execFile(process.execPath, [path.join(__dirname, script), ...args], {
+      timeout: timeoutMs,
+      env: process.env,
+      maxBuffer: 10 * 1024 * 1024,
+      cwd: path.join(__dirname, '..'),
+    }, (err, stdout, stderr) => {
+      resolve({ ok: !err, output: (stdout || '') + (stderr || ''), err: err && err.message });
+    });
+  });
+}
+
+/** 清理滚动窗口外的旧数据（commits 保留 60 天供环比预警；events 保留 90 天） */
+function cleanup() {
+  const c = db.prepare(`DELETE FROM commits WHERE committed_at < datetime('now','-60 days')`).run();
+  const e = db.prepare(`DELETE FROM events WHERE occurred_at < datetime('now','-90 days')`).run();
+  log(`清理完成：60 天前 commits ${c.changes} 条、90 天前 events ${e.changes} 条`);
+}
+
+/** 执行一轮完整周期：榜单同步 → 仓库映射 → 增量采集 → 数据清理 */
+async function runCycle(trigger = '定时') {
+  if (state.running) { log('上一轮仍在运行，跳过本次触发'); return { ok: false, reason: 'running' }; }
+  state.running = true;
+  const startedAt = new Date().toISOString();
+  log(`==== 调度周期开始（触发：${trigger}）====`);
+  const steps = [];
+  const stepDefs = [
+    ['sync-coins.js', [], 10 * 60 * 1000, '榜单同步（CoinGecko）'],
+    ['map-repos.js', ['--all'], 45 * 60 * 1000, '仓库映射（新进榜币种）'],
+    ['collect.js', ['--limit', '300'], 60 * 60 * 1000, '增量采集（GitHub）'],
+  ];
+  try {
+    for (const [script, args, timeout, label] of stepDefs) {
+      state.runningStep = label;
+      log(`开始：${label} …`);
+      const r = await runStep(script, args, timeout);
+      steps.push({ step: label, ok: r.ok, output: r.output.slice(-2000) });
+      log(`${label} ${r.ok ? '完成' : '失败'}${r.ok ? '' : '：' + (r.err || '见输出')}`);
+      if (!r.ok) log(`${label} 输出（尾部）：\n` + r.output.slice(-800));
+    }
+    state.runningStep = '数据清理';
+    cleanup();
+    steps.push({ step: '数据清理', ok: true });
+  } catch (e) {
+    log('周期异常: ' + e.message);
+  }
+  state.running = false;
+  state.runningStep = null;
+  state.lastRun = { startedAt, finishedAt: new Date().toISOString(), steps, trigger, ok: steps.every(s => s.ok) };
+  state.nextRunAt = new Date(Date.now() + INTERVAL_H * 3600e3).toISOString();
+  state.history.unshift({ ts: state.lastRun.finishedAt, line: `周期完成（${state.lastRun.steps.filter(s => s.ok).length}/${steps.length} 步成功）` });
+  if (state.history.length > 200) state.history.length = 200;
+  log(`==== 周期结束，下次触发：${state.nextRunAt} ====`);
+  return state.lastRun;
+}
+
+/** 启动调度引擎：先做启动补跑判定（数据过期则立即跑一轮），再挂定时器 */
+function start() {
+  state.nextRunAt = new Date(Date.now() + INTERVAL_H * 3600e3).toISOString();
+  const last = db.prepare(`SELECT MAX(last_collect) t FROM repos`).get()?.t;
+  const stale = !last || Date.now() - new Date(last).getTime() > INTERVAL_H * 3600e3;
+  if (stale) {
+    log('检测到数据过期（超调度间隔），启动后立即补跑一轮');
+    setTimeout(() => runCycle('启动补跑'), 5000);
+  }
+  state.timer = setInterval(() => runCycle(`定时（${INTERVAL_H}h）`), INTERVAL_H * 3600e3);
+  // 不阻止进程退出
+  if (state.timer.unref) state.timer.unref();
+  log(`调度引擎启动：每 ${INTERVAL_H} 小时一轮（SCHEDULE_INTERVAL_H=${INTERVAL_H}）`);
+}
+
+module.exports = { start, runCycle, state, INTERVAL_H };

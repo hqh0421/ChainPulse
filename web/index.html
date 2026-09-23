@@ -126,8 +126,8 @@ tailwind.config = {
 
     <div class="px-5 py-4 border-t border-night-600 text-[11px] text-slate-500 leading-relaxed">
       <div class="flex items-center gap-2 mb-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        每日采集 · GitHub + CoinGecko
+        <span id="schedDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="schedStatus">调度引擎 · 等待状态</span>
       </div>
       <div>V1 · Crypto Code Radar</div>
     </div>
@@ -683,6 +683,18 @@ async function refresh(){
     const mapped = await api('/api/coins?archived=1');
     $('mappedCount').textContent = mapped.filter(r => r.repo_count > 0).length;
     if (currentCoinId != null) openDetail(currentCoinId).catch(() => {});
+    // 调度引擎状态
+    try {
+      const sch = await api('/api/scheduler');
+      const dot = $('schedDot'), txt = $('schedStatus');
+      if (sch.running) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        txt.textContent = '采集中 · ' + (sch.runningStep || '运行中');
+      } else if (sch.nextRunAt) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        txt.textContent = '空闲 · 下轮 ' + new Date(sch.nextRunAt).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      }
+    } catch (e) {}
   } catch (e) {
     console.error(e);
   }

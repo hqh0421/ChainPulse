@@ -6,6 +6,7 @@ const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
 const db = require('./db');
+const scheduler = require('./scheduler');
 
 const PORT = Number(process.env.PORT) || 8399;
 const WEB_DIR = path.join(__dirname, '..', 'web');
@@ -173,6 +174,18 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, rows);
     }
 
+    // ---------- 调度引擎状态 ----------
+    if (url.pathname === '/api/scheduler') {
+      return json(res, 200, {
+        intervalHours: scheduler.INTERVAL_H,
+        running: scheduler.state.running,
+        runningStep: scheduler.state.runningStep,
+        lastRun: scheduler.state.lastRun,
+        nextRunAt: scheduler.state.nextRunAt,
+        history: scheduler.state.history.slice(0, 30),
+      });
+    }
+
     // ---------- 静态文件 ----------
     let file = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
     const full = path.join(WEB_DIR, path.normalize(file).replace(/^([.][.][/\\])+/, ''));
@@ -188,4 +201,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`ChainPulse API → http://localhost:${PORT}`));
+server.listen(PORT, () => {
+  console.log(`ChainPulse API → http://localhost:${PORT}`);
+  scheduler.start();
+});
