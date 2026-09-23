@@ -53,7 +53,7 @@ async function collectRepo(repo, coin) {
   const list = await ghPaginate(`/repos/${full}/commits`, { since: since60, maxPages: 6 });
   let inserted = 0;
   for (const c of list) {
-    const r = upCommit.run(repo.id, c.sha, c.commit.author.name, c.author && c.author.login, c.commit.author.date, (c.commit.message || '').split('\n')[0].slice(0, 120));
+    const r = upCommit.run(repo.id, c.sha, c.commit.author.name ?? null, (c.author && c.author.login) ?? null, c.commit.author.date ?? null, (c.commit.message || '').split('\n')[0]?.slice(0, 120) ?? null);
     if (r.changes > 0) inserted++;
   }
 

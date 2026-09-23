@@ -94,7 +94,7 @@ async function main() {
     return;
   }
 
-  const coins = db.prepare(`SELECT * FROM coins WHERE status='active' ${force ? '' : 'AND mapped=0'} ORDER BY rank LIMIT ?`).all(limit);
+  const coins = db.prepare(`SELECT * FROM coins WHERE status='active' ${force ? '' : 'AND mapped=0'} ORDER BY rank LIMIT ?`).all(limit === Infinity ? -1 : limit);
   console.log(`待映射币种：${coins.length}`);
 
   for (const coin of coins) {
