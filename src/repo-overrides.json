@@ -1,5 +1,9 @@
 {
   "binancecoin": "bnb-chain/bsc",
   "solana": "anza-xyz/agave",
-  "tether": { "repo": "tetherto/wdk", "non_protocol": true }
+  "tether": { "repo": "tetherto/wdk", "non_protocol": true },
+  "litecoin": "litecoin-project/litecoin",
+  "arbitrum": "OffchainLabs/nitro",
+  "fetch-ai": "fetchai/fetchd",
+  "aptos": "aptos-labs/aptos-core"
 }
