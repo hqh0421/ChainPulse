@@ -3,7 +3,7 @@
  *  用法：node src/collect.js [--limit 10]
  *  建议设置 GITHUB_TOKEN（提升限额 60/h → 5000/h）；stats 补抓上限可用 GITHUB_STATS_CAP 调整
  */
-const { ghPaginate, ghRepo, ghCommitDetail, ghLatestRelease, isDocOnly, ghHeaders } = require('./lib/gh');
+const { ghPaginate, ghRepo, ghCommitDetail, isDocOnly, ghHeaders } = require('./lib/gh');
 const { getJSON, sleep } = require('./lib/http');
 const db = require('./db');
 
@@ -20,7 +20,7 @@ const upCommit = db.prepare(`
   ON CONFLICT(repo_id, sha) DO NOTHING
 `);
 const setStats = db.prepare(`UPDATE commits SET additions=?, deletions=?, doc_only=?, stats_fetched=1 WHERE id=?`);
-const updRepo = db.prepare(`UPDATE repos SET stars=?, pushed_at=?, last_collect=?, last_commit_sha=?, prs_24h=?, prs_30d=? WHERE id=?`);
+const updRepo = db.prepare(`UPDATE repos SET stars=?, pushed_at=?, last_collect=?, last_commit_sha=?, prs_24h=?, prs_30d=?, releases_30d=? WHERE id=?`);
 const insEvent = db.prepare(`INSERT INTO events (coin_id, repo_id, type, text, adds, dels, occurred_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 const upAlert = db.prepare(`
   INSERT INTO alerts (coin_id, rule, severity, detail, created_at, last_seen) VALUES (?, ?, ?, ?, ?, ?)
@@ -64,8 +64,22 @@ async function collectRepo(repo, coin) {
     const defBranch = meta.default_branch || 'main';
     let scanBranches = [];
     if (list.length === 0 && repo.pushed_at && new Date(repo.pushed_at) > new Date(Date.now() - 30 * 86400e3)) {
-      const brs = (await getJSON(`https://api.github.com/repos/${full}/branches?per_page=30`, { headers: ghHeaders() })).data || [];
-      scanBranches = brs.map(b => b.name).filter(n => n !== defBranch && !n.startsWith('patch-')).slice(0, 6);
+      // 分页拉全分支列表（427 分支的场景只拉 100 页会漏掉 v 开头的版本分支）
+      let brs = [];
+      for (let p = 1; p <= 5; p++) {
+        const r = await getJSON(`https://api.github.com/repos/${full}/branches?per_page=100&page=${p}`, { headers: ghHeaders() });
+        const arr = r.data || [];
+        brs.push(...arr);
+        if (arr.length < 100) break;
+      }
+      const named = brs.map(b => b.name).filter(n => n !== defBranch && !n.startsWith('patch-'));
+      // 发版/版本分支优先（Release 驱动型项目的主战场），且按版本号降序——最高版本即当前维护分支
+      const verKey = n => { const m = n.match(/v?(\d+)\.(\d+)(?:\.(\d+))?/); return m ? [+m[1], +m[2], +(m[3] || 0)] : [-1, -1, -1]; };
+      const relBranches = named.filter(n => /release|v\d+\.\d+/i.test(n))
+        .sort((a, b) => { const pa = verKey(a), pb = verKey(b); for (let i = 0; i < 3; i++) if ((pb[i] || 0) !== (pa[i] || 0)) return (pb[i] || 0) - (pa[i] || 0); return 0; })
+        .slice(0, 3);
+      const others = named.filter(n => !relBranches.includes(n)).slice(0, 3);
+      scanBranches = [...relBranches, ...others];
     } else if (list.length > 0) {
       const ev = (await getJSON(`https://api.github.com/repos/${full}/events?per_page=40`, { headers: ghHeaders() })).data || [];
       scanBranches = [...new Set(ev
@@ -103,10 +117,12 @@ async function collectRepo(repo, coin) {
     await sleep(150);
   }
 
-  // 4) Release 事件（高优先级）
-  const rel = await ghLatestRelease(full);
-  if (rel && rel.published_at && new Date(rel.published_at) > new Date(Date.now() - 7 * DAY)) {
-    insEvent.run(coin.id, repo.id, 'release', `发布 ${rel.tag_name} · ${(rel.name || '').slice(0, 60)}`, 0, 0, rel.published_at, now());
+  // 4) Release：近 30 天发布数（Release 驱动型项目的活跃信号）+ 最新 7 天内生成事件
+  const rels = await ghPaginate(`/repos/${full}/releases`, { maxPages: 1, perPage: 30 });
+  const rel30 = (Array.isArray(rels) ? rels : []).filter(r => r.published_at && new Date(r.published_at) > new Date(Date.now() - 30 * 86400e3)).length;
+  const latestRel = (Array.isArray(rels) ? rels : [])[0];
+  if (latestRel && latestRel.published_at && new Date(latestRel.published_at) > new Date(Date.now() - 7 * DAY)) {
+    insEvent.run(coin.id, repo.id, 'release', `发布 ${latestRel.tag_name} · ${(latestRel.name || '').slice(0, 60)}`, 0, 0, latestRel.published_at, now());
   }
 
   // 5) PR 计数（近 24h / 30d，最多 3 页，超出部分忽略并近似）
@@ -122,7 +138,7 @@ async function collectRepo(repo, coin) {
       adds, dels, latest.commit.author.date, now());
   }
 
-  updRepo.run(meta.stargazers_count || 0, meta.pushed_at || null, now(), latest ? latest.sha : repo.last_commit_sha, prs24, prs30, repo.id);
+  updRepo.run(meta.stargazers_count || 0, meta.pushed_at || null, now(), latest ? latest.sha : repo.last_commit_sha, prs24, prs30, rel30, repo.id);
   log(`→ commits60d ${list.length}（新增 ${inserted}）· +${adds}/-${dels} · PR24h ${prs24}`);
   return { inserted };
 }
@@ -139,7 +155,13 @@ function computeAlerts(coin) {
     const label = `${coin.name}(${repo.full_name})`;
 
     if (!lastAt || new Date(lastAt) < new Date(Date.now() - 30 * DAY)) {
-      raiseAlert(coin.id, '长期停更', 'high', `${label} 主分支已 30 天以上无有效 commit`);
+      // Release 驱动型项目（主分支静默但持续发版）降级提示，不误报高优停更
+      const rel30 = db.prepare('SELECT releases_30d v FROM repos WHERE id=?').get(rid)?.v || 0;
+      if (rel30 > 0) {
+        raiseAlert(coin.id, '长期停更', 'low', `${label} 主分支静默，但 30 天内发布 ${rel30} 个 Release（Release 驱动型）`);
+      } else {
+        raiseAlert(coin.id, '长期停更', 'high', `${label} 主分支已 30 天以上无有效 commit`);
+      }
       continue;
     }
     if (corePrev30 >= 10 && core30 <= corePrev30 * 0.5) {
