@@ -23,13 +23,14 @@ npm run dev                                    # → http://localhost:8399
 ```
 
 > GitHub API 无 token 时限额 60 次/小时，仅够小范围验证；正式跑 Top 300 请在
-> https://github.com/settings/tokens 生成只读 token 后通过 `GITHUB_TOKEN` 传入。
+> https://github.com/settings/tokens 生成只读 token 传入；多账号多 token 用 `GITHUB_TOKENS=token1,token2`，采集器自动轮换（额度耗尽自动切换下一个）。
 
 ## 环境变量
 
 | 变量 | 说明 |
 |:---|:---|
-| `GITHUB_TOKEN` | GitHub 只读 token（可选，强烈建议） |
+| `GITHUB_TOKENS` | GitHub 只读 token，**逗号分隔可多个**（不同账号才叠加额度，5000/h × N） |
+| `GITHUB_TOKEN` | 兼容旧写法，等价于 GITHUB_TOKENS 单值 |
 | `GITHUB_STATS_CAP` | 单仓库单次 commit 增删补抓上限（默认：无 token 40 / 有 token 150） |
 | `HTTPS_PROXY` + `NODE_USE_ENV_PROXY=1` | 采集脚本访问 CoinGecko 需走本地代理 |
 | `PORT` | API 端口（默认 8399） |
