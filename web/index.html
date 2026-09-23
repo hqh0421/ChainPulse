@@ -441,6 +441,12 @@ const activityLevel = p => {
   return '<span class="text-rose-400">●</span>';
 };
 const sevColor = sev => sev === 'high' ? 'bg-rose-400' : sev === 'mid' ? 'bg-amber-400' : 'bg-slate-500';
+const siteBadge = website => {
+  if (!website) return '';
+  let host = website;
+  try { host = new URL(website).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  return `<a href="${website}" target="_blank" rel="noopener" title="访问项目官网" class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300 hover:text-pulse-300 border border-night-600 inline-flex items-center gap-1 transition-colors">${host}<svg class="w-3 h-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>`;
+};
 
 /* ================= Dashboard ================= */
 function renderLeaderboard(rows){
@@ -543,7 +549,8 @@ async function openDetail(id){
     <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${coin.category || '—'}</span>
     <span class="text-xs px-2.5 py-1 rounded-md bg-pulse-500/10 text-pulse-300 border border-pulse-500/20 num">市值排名 #${coin.rank ?? '—'}</span>
     <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">${coin.status === 'archived' ? '已归档（跌出 Top 300）' : (m.last_push ? '采集正常 · ' + timeAgo(m.last_push) + '更新' : '无公开协议代码提交')}</span>
-    ${nonProtoRepos.map(r => `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20" title="发行方周边工具仓库，不计入活跃度指标">非协议代码: ${r.full_name}</span>`).join('')}`;
+    ${nonProtoRepos.map(r => `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20" title="发行方周边工具仓库，不计入活跃度指标">非协议代码: ${r.full_name}</span>`).join('')}
+    ${siteBadge(coin.website)}`;
 
   const metrics = [
     ['30D Commits', fmt(m.c30), m.prev30 ? (m.c30 >= m.prev30 ? `↑ 环比 +${Math.round((m.c30/m.prev30-1)*100)}%` : `↓ 环比 -${Math.round((1-m.c30/m.prev30)*100)}%`) : '—'],
