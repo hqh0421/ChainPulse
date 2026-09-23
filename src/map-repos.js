@@ -81,6 +81,8 @@ async function main() {
       if (!target || target === row.current) continue;
       const meta = await ghRepo(target);
       if (!meta) { console.log(`${row.name}: override ${target} 不可访问，跳过`); continue; }
+      // 仓库可能已被官方转移/改名（GitHub 自动重定向），比对重定向后的真实名
+      if (meta.full_name === row.current) { console.log(`${row.name}: ${row.current}（重定向自 ${target}），无需变更`); continue; }
       if (row.rid != null) {
         db.prepare(`DELETE FROM commits WHERE repo_id=?`).run(row.rid);
         db.prepare(`DELETE FROM events WHERE repo_id=?`).run(row.rid);
