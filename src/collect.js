@@ -3,8 +3,8 @@
  *  用法：node src/collect.js [--limit 10]
  *  建议设置 GITHUB_TOKEN（提升限额 60/h → 5000/h）；stats 补抓上限可用 GITHUB_STATS_CAP 调整
  */
-const { ghPaginate, ghRepo, ghCommitDetail, ghLatestRelease, isDocOnly } = require('./lib/gh');
-const { sleep } = require('./lib/http');
+const { ghPaginate, ghRepo, ghCommitDetail, ghLatestRelease, isDocOnly, ghHeaders } = require('./lib/gh');
+const { getJSON, sleep } = require('./lib/http');
 const db = require('./db');
 
 const args = process.argv.slice(2);
@@ -50,8 +50,39 @@ async function collectRepo(repo, coin) {
   if (!meta) { log('→ 仓库不可访问，跳过'); return; }
 
   // 2) 近 60 天 commits（支持 30 天环比骤降判定）
-  const list = await ghPaginate(`/repos/${full}/commits`, { since: since60, maxPages: 6 });
   let inserted = 0;
+  const list = await ghPaginate(`/repos/${full}/commits`, { since: since60, maxPages: 6 });
+  for (const c of list) {
+    const r = upCommit.run(repo.id, c.sha, c.commit.author.name ?? null, (c.author && c.author.login) ?? null, c.commit.author.date ?? null, (c.commit.message || '').split('\n')[0]?.slice(0, 120) ?? null);
+    if (r.changes > 0) inserted++;
+  }
+
+  // 2b) 分支补扫：两种场景——①默认分支有提交但最近推送在其他分支（直推型）；
+  //     ②默认分支 0 提交但仓库近期有推送（PR 型项目，开发在版本分支上，如 Arbitrum nitro）
+  let branchCommits = 0;
+  try {
+    const defBranch = meta.default_branch || 'main';
+    let scanBranches = [];
+    if (list.length === 0 && repo.pushed_at && new Date(repo.pushed_at) > new Date(Date.now() - 30 * 86400e3)) {
+      const brs = (await getJSON(`https://api.github.com/repos/${full}/branches?per_page=30`, { headers: ghHeaders() })).data || [];
+      scanBranches = brs.map(b => b.name).filter(n => n !== defBranch && !n.startsWith('patch-')).slice(0, 6);
+    } else if (list.length > 0) {
+      const ev = (await getJSON(`https://api.github.com/repos/${full}/events?per_page=40`, { headers: ghHeaders() })).data || [];
+      scanBranches = [...new Set(ev
+        .filter(e => e.type === 'PushEvent' && e.payload && e.payload.ref && e.payload.ref.startsWith('refs/heads/'))
+        .map(e => e.payload.ref.replace('refs/heads/', '')))
+      ].filter(b => b !== defBranch).slice(0, 2);
+    }
+    for (const br of scanBranches) {
+      const bl = await ghPaginate(`/repos/${full}/commits`, { since: since60, maxPages: 3, sha: br });
+      for (const c of bl) {
+        const r = upCommit.run(repo.id, c.sha, c.commit.author.name ?? null, (c.author && c.author.login) ?? null, c.commit.author.date ?? null, (c.commit.message || '').split('\n')[0]?.slice(0, 120) ?? null);
+        if (r.changes > 0) { inserted++; branchCommits++; }
+      }
+      await sleep(150);
+    }
+    if (branchCommits > 0 && scanBranches.length) log(`活跃分支 ${scanBranches.join('/')} 新增 ${branchCommits} 条`);
+  } catch (e) { /* 分支补扫失败不阻塞主流程 */ }
   for (const c of list) {
     const r = upCommit.run(repo.id, c.sha, c.commit.author.name ?? null, (c.author && c.author.login) ?? null, c.commit.author.date ?? null, (c.commit.message || '').split('\n')[0]?.slice(0, 120) ?? null);
     if (r.changes > 0) inserted++;

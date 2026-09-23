@@ -12,11 +12,12 @@ function ghHeaders(extra = {}) {
 }
 
 /** 逐页拉取，直到 res 数量 < per_page 或页数达到 maxPages */
-async function ghPaginate(pathname, { since, maxPages = 6, perPage = 100 } = {}) {
+async function ghPaginate(pathname, { since, sha, maxPages = 6, perPage = 100 } = {}) {
   const out = [];
   for (let page = 1; page <= maxPages; page++) {
     const q = new URLSearchParams({ per_page: String(perPage), page: String(page) });
     if (since) q.set('since', since);
+    if (sha) q.set('sha', sha);
     const { data } = await getJSON(`${GH}${pathname}?${q}`, { headers: ghHeaders() });
     if (!Array.isArray(data)) break;
     out.push(...data);
