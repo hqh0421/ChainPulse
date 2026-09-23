@@ -528,7 +528,11 @@ async function openDetail(id){
   const d = await api('/api/coins/' + id);
   const { coin, metrics: m, repos, trend, contributors, recent, alerts } = d;
   $('detailName').textContent = coin.name;
-  $('detailSymbol').textContent = `${coin.symbol} · ${repos.map(r => r.full_name).join(' + ') || '未映射仓库'}`;
+  // 仓库渲染为可点击的 GitHub 链接（新标签打开）
+  const repoLinks = repos.length
+    ? repos.map(r => `<a href="https://github.com/${r.full_name}" target="_blank" rel="noopener" title="在 GitHub 查看 ${r.full_name}" class="inline-flex items-center gap-1 text-sm font-mono px-2 py-0.5 rounded bg-night-700 text-slate-300 hover:text-pulse-300 hover:bg-night-600 transition-colors">${r.full_name}${r.non_protocol ? ' <span class="text-[10px] text-amber-400">非协议</span>' : ''}<svg class="w-3 h-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>`).join('<span class="text-slate-600 mx-1">+</span>')
+    : '<span class="text-slate-500">未映射仓库</span>';
+  $('detailSymbol').innerHTML = `<span class="mr-2 text-slate-400">${coin.symbol}</span>${repoLinks}`;
   $('detailLogo').textContent = (coin.symbol || '?')[0];
   const nonProtoRepos = repos.filter(r => r.non_protocol);
   $('detailTags').innerHTML = `
