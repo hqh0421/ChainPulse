@@ -21,6 +21,7 @@ function coinMetrics(where = '', params = []) {
   return db.prepare(`
     SELECT co.id, co.cg_id, co.rank, co.name, co.symbol, co.chain, co.category, co.status,
            (SELECT COUNT(*) FROM repos r WHERE r.coin_id = co.id) AS repo_count,
+           COALESCE((SELECT SUM(r.releases_30d) FROM repos r WHERE r.coin_id = co.id), 0) AS rel30,
            COALESCE((SELECT SUM(n.c) FROM (
              SELECT COUNT(*) c FROM commits cm JOIN repos r ON r.id=cm.repo_id
              WHERE r.coin_id=co.id AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
@@ -112,7 +113,7 @@ const server = http.createServer(async (req, res) => {
       const coin = db.prepare(`SELECT * FROM coins WHERE id=?`).get(id);
       if (!coin) return json(res, 404, { error: 'not found' });
       const [metrics] = coinMetrics(`AND co.id=?`, [id]);
-      const repos = db.prepare(`SELECT id, full_name, name, stars, pushed_at, prs_24h, prs_30d, non_protocol FROM repos WHERE coin_id=?`).all(id);
+      const repos = db.prepare(`SELECT id, full_name, name, stars, pushed_at, prs_24h, prs_30d, non_protocol, releases_30d FROM repos WHERE coin_id=?`).all(id);
       const trend = db.prepare(`
         SELECT d AS date, SUM(n) AS count FROM (
           SELECT date(cm.committed_at) d, COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id

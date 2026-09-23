@@ -57,14 +57,15 @@ async function collectRepo(repo, coin) {
     if (r.changes > 0) inserted++;
   }
 
-  // 2b) 分支补扫：两种场景——①默认分支有提交但最近推送在其他分支（直推型）；
-  //     ②默认分支 0 提交但仓库近期有推送（PR 型项目，开发在版本分支上，如 Arbitrum nitro）
+  // 2b) 分支补扫（所有仓库适用）：默认分支之外的分支有推送活动（如版本 release 分支）时，
+  //     默认分支的提交会低估活跃度。判定：仓库 pushed_at 比默认分支最新提交新 1 天以上 → 扫描
   let branchCommits = 0;
   try {
     const defBranch = meta.default_branch || 'main';
+    const lastDefAt = list.length ? Math.max(...list.map(c => new Date(c.commit.author.date).getTime())) : 0;
+    const pushedRecent = repo.pushed_at && new Date(repo.pushed_at).getTime() > lastDefAt + 86400e3;
     let scanBranches = [];
-    if (list.length === 0 && repo.pushed_at && new Date(repo.pushed_at) > new Date(Date.now() - 30 * 86400e3)) {
-      // 分页拉全分支列表（427 分支的场景只拉 100 页会漏掉 v 开头的版本分支）
+    if (pushedRecent) {
       let brs = [];
       for (let p = 1; p <= 5; p++) {
         const r = await getJSON(`https://api.github.com/repos/${full}/branches?per_page=100&page=${p}`, { headers: ghHeaders() });
@@ -165,8 +166,14 @@ function computeAlerts(coin) {
       continue;
     }
     if (corePrev30 >= 10 && core30 <= corePrev30 * 0.5) {
-      const pct = Math.round((1 - core30 / corePrev30) * 100);
-      raiseAlert(coin.id, '活跃度骤降', pct >= 80 ? 'high' : 'mid', `${label} 30D commits 环比 -${pct}%（${corePrev30} → ${core30}）`);
+      // Release 驱动型项目：commit 骤降但 release 持续 → 降级提示而非骤降误报
+      const rel30 = db.prepare('SELECT releases_30d v FROM repos WHERE id=?').get(rid)?.v || 0;
+      if (rel30 > 0) {
+        raiseAlert(coin.id, '活跃度骤降', 'low', `${label} commits 环比下降，但 30 天内发布 ${rel30} 个 Release（Release 驱动型）`);
+      } else {
+        const pct = Math.round((1 - core30 / corePrev30) * 100);
+        raiseAlert(coin.id, '活跃度骤降', pct >= 80 ? 'high' : 'mid', `${label} 30D commits 环比 -${pct}%（${corePrev30} → ${core30}）`);
+      }
     }
     // 单日激增：近 30 天某日 ≥ 5 × 活跃日中位数
     const days = dailyCountsSql(rid, 30, 0);

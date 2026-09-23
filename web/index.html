@@ -207,6 +207,7 @@ tailwind.config = {
                     <th class="px-5 py-3 font-medium">#</th>
                     <th class="px-3 py-3 font-medium">项目</th>
                     <th class="px-3 py-3 font-medium text-right">30D Commits</th>
+                    <th class="px-3 py-3 font-medium text-right">REL</th>
                     <th class="px-3 py-3 font-medium text-right">开发者</th>
                     <th class="px-3 py-3 font-medium text-right">代码增删</th>
                     <th class="px-3 py-3 font-medium text-center">趋势</th>
@@ -309,7 +310,7 @@ tailwind.config = {
           </div>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4" id="detailMetrics"></div>
+        <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-4" id="detailMetrics"></div>
 
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
           <div class="xl:col-span-2 bg-night-800 border border-night-600 rounded-xl p-5">
@@ -461,11 +462,12 @@ function renderLeaderboard(rows){
         </div>
       </td>
       <td class="px-3 py-3.5 text-right"><span class="num font-semibold text-slate-100">${fmt(p.c30)}</span></td>
+      <td class="px-3 py-3.5 text-right num text-slate-300">${p.rel30 ? fmt(p.rel30) : '·'}</td>
       <td class="px-3 py-3.5 text-right num text-slate-300">${p.devs30}</td>
       <td class="px-3 py-3.5 text-right num text-xs"><span class="text-emerald-400">+${fmt(p.adds)}</span> <span class="text-rose-400">-${fmt(p.dels)}</span></td>
       <td class="px-3 py-3.5">${trendBars(p)}</td>
       <td class="px-5 py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">${timeAgo(p.last_push)}</td>
-    </tr>`).join('') || `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">暂无采集数据 · 先运行 collect 脚本</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="8" class="px-5 py-10 text-center text-slate-500">暂无采集数据 · 先运行 collect 脚本</td></tr>`;
 }
 function renderFeed(list){
   $('feedList').innerHTML = list.map(f => {
@@ -552,10 +554,12 @@ async function openDetail(id){
     ${nonProtoRepos.map(r => `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20" title="发行方周边工具仓库，不计入活跃度指标">非协议代码: ${r.full_name}</span>`).join('')}
     ${siteBadge(coin.website)}`;
 
+  const relSum = repos.reduce((s, r) => s + (r.releases_30d || 0), 0);
   const metrics = [
     ['30D Commits', fmt(m.c30), m.prev30 ? (m.c30 >= m.prev30 ? `↑ 环比 +${Math.round((m.c30/m.prev30-1)*100)}%` : `↓ 环比 -${Math.round((1-m.c30/m.prev30)*100)}%`) : '—'],
     ['7D Commits', fmt(m.c7), '—'],
     ['活跃开发者', fmt(m.devs30), '30 天去重'],
+    ['30D Releases', fmt(relSum), relSum > 0 ? 'Release 驱动信号' : '本期无发布'],
     ['代码增删（30D）', `+${fmt(m.adds)} / -${fmt(m.dels)}`, '已排除文档类'],
     ['贡献者集中度', contributors.length && m.c30 ? (contributors[0].commits / m.c30).toFixed(2) : '—', contributors.length ? `Top1: ${contributors[0].author || '—'}` : '—'],
     ['最近更新', timeAgo(m.last_push), '主分支 commit'],
