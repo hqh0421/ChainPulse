@@ -69,8 +69,27 @@ const server = http.createServer(async (req, res) => {
       if (q) { conds.push(`(co.name LIKE ? OR co.symbol LIKE ?)`); params.push(`%${q}%`, `%${q}%`); }
       if (chain) { conds.push(`(co.chain=? OR co.category=?)`); params.push(chain, chain); }
       if (top) conds.push(`co.rank <= ${top}`);
-      const rows = coinMetrics(conds.length ? `AND ${conds.join(' AND ')}` : '', params)
-        .map(r => ({ ...r, hasData: r.last_push != null }));
+      const rows = coinMetrics(conds.length ? `AND ${conds.join(' AND ')}` : '', params);
+      // 搜索时按相关度排序：代币符号精确 > 符号前缀 > 项目名精确 > 项目名前缀 > 其他，同级按市值排名
+      // （币圈用户习惯按代币代码搜索，如搜 AR 期望 Arweave(AR) 第一）
+      let out = rows;
+      if (q) {
+        const U = q.toUpperCase();
+        out = rows.slice().sort((a, b) => {
+          const w = c => {
+            const sym = (c.symbol || '').toUpperCase(), nm = (c.name || '').toUpperCase();
+            if (sym === U) return 0;
+            if (sym.startsWith(U)) return 1;
+            if (sym.includes(U)) return 2;
+            if (nm === U) return 3;
+            if (nm.startsWith(U)) return 4;
+            if (nm.includes(U)) return 5;
+            return 6;
+          };
+          return (w(a) - w(b)) || ((a.rank ?? 9999) - (b.rank ?? 9999));
+        });
+      }
+      out = out.map(r => ({ ...r, hasData: r.last_push != null }));
       // 每币种近 12 天真实 commit 趋势（排行榜迷你柱状图）
       const trendRows = db.prepare(`
         SELECT r.coin_id AS id, date(cm.committed_at) AS d, COUNT(*) AS n
@@ -81,11 +100,11 @@ const server = http.createServer(async (req, res) => {
       for (let i = 11; i >= 0; i--) days.push(new Date(Date.now() - i * 86400e3).toISOString().slice(0, 10));
       const byId = {};
       for (const t of trendRows) (byId[t.id] = byId[t.id] || {})[t.d.slice(0, 10)] = t.n;
-      for (const row of rows) {
+      for (const row of out) {
         const m = byId[row.id] || {};
         row.trend = days.map(d => m[d] || 0);
       }
-      return json(res, 200, rows);
+      return json(res, 200, out);
     }
 
     if (url.pathname.startsWith('/api/coins/')) {

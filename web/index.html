@@ -451,7 +451,7 @@ function renderLeaderboard(rows){
       <td class="px-3 py-3.5">
         <div class="flex items-center gap-2.5">
           <div class="w-7 h-7 rounded-md bg-night-600 flex items-center justify-center text-xs font-bold text-slate-300">${p.symbol[0]}</div>
-          <div><div class="font-medium text-slate-100">${p.name}</div><div class="text-[11px] text-slate-500">市值 #${p.rank ?? '—'} · ${p.symbol} · ${p.category || '—'}</div></div>
+          <div><div class="flex items-center gap-2"><span class="font-medium text-slate-100">${p.name}</span><span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-night-600 text-pulse-300 border border-night-500">${p.symbol}</span></div><div class="text-[11px] text-slate-500">市值 #${p.rank ?? '—'} · ${p.category || '—'}</div></div>
         </div>
       </td>
       <td class="px-3 py-3.5 text-right"><span class="num font-semibold text-slate-100">${fmt(p.c30)}</span></td>
@@ -509,7 +509,10 @@ async function loadCoins(){
       <td class="px-5 py-3.5">
         <div class="flex items-center gap-2.5">
           <div class="w-7 h-7 rounded-md bg-night-600 flex items-center justify-center text-xs font-bold text-slate-300">${(r.symbol||'?')[0]}</div>
-          <div><div class="font-medium text-slate-100">${r.name}</div><div class="text-[11px] text-slate-500">市值 #${r.rank ?? '—'} · ${r.symbol}</div></div>
+          <div>
+            <div class="flex items-center gap-2"><span class="font-medium text-slate-100">${r.name}</span><span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-night-600 text-pulse-300 border border-night-500">${r.symbol}</span></div>
+            <div class="text-[11px] text-slate-500">市值 #${r.rank ?? '—'}</div>
+          </div>
         </div>
       </td>
       <td class="px-3 py-3.5 text-xs text-slate-400 whitespace-nowrap">${chainDot(r.chain || '多链')}${r.chain || '—'} <span class="text-slate-600">/ ${r.category || '—'}</span></td>
