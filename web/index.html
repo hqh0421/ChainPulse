@@ -206,6 +206,7 @@ tailwind.config = {
                   <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-night-600">
                     <th class="px-5 py-3 font-medium">#</th>
                     <th class="px-3 py-3 font-medium">项目</th>
+                    <th class="px-3 py-3 font-medium text-right" title="综合活跃分：commits 40% + 开发者 40% + 新鲜度 20% + Release 加成">活跃分</th>
                     <th class="px-3 py-3 font-medium text-right">30D Commits</th>
                     <th class="px-3 py-3 font-medium text-right">REL</th>
                     <th class="px-3 py-3 font-medium text-right">开发者</th>
@@ -333,7 +334,7 @@ tailwind.config = {
           <div class="xl:col-span-2 bg-night-800 border border-night-600 rounded-xl overflow-hidden">
             <div class="px-5 py-4 border-b border-night-600 flex items-center justify-between">
               <h2 class="font-semibold text-slate-100">最近 Commits</h2>
-              <span class="text-xs text-slate-500">主分支 · 已排除 bot / 文档类</span>
+              <span class="text-xs text-slate-500">所有活跃分支 · 已排除 bot / 文档类</span>
             </div>
             <div id="detailCommits" class="divide-y divide-night-600/60"></div>
           </div>
@@ -451,16 +452,17 @@ const siteBadge = website => {
 
 /* ================= Dashboard ================= */
 function renderLeaderboard(rows){
-  rows = rows.filter(p => p.c30 > 0).sort((a,b) => b.c30 - a.c30);
+  rows = rows.filter(p => p.c30 > 0 || p.rel30 > 0).sort((a,b) => (b.score ?? b.c30) - (a.score ?? a.c30));
   $('leaderboardBody').innerHTML = rows.map((p,i) => `
     <tr class="hover:bg-night-700/40 cursor-pointer transition-colors" onclick="openDetail(${p.id})">
       <td class="px-5 py-3.5 num text-slate-500">${i+1}</td>
       <td class="px-3 py-3.5">
         <div class="flex items-center gap-2.5">
-          <div class="w-7 h-7 rounded-md bg-night-600 flex items-center justify-center text-xs font-bold text-slate-300">${p.symbol[0]}</div>
+          <div class="w-7 h-7 rounded-md bg-night-600 flex items-center justify-center text-xs font-bold text-slate-300">${(p.symbol||'?')[0]}</div>
           <div><div class="flex items-center gap-2"><span class="font-medium text-slate-100">${p.name}</span><span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-night-600 text-pulse-300 border border-night-500">${p.symbol}</span></div><div class="text-[11px] text-slate-500">市值 #${p.rank ?? '—'} · ${p.category || '—'}</div></div>
         </div>
       </td>
+      <td class="px-3 py-3.5 text-right num font-bold ${p.score >= 60 ? 'text-emerald-400' : p.score >= 30 ? 'text-pulse-300' : 'text-slate-300'}" title="综合活跃分：commits 40% + 开发者 40% + 新鲜度 20% + Release 加成">${p.score != null ? p.score.toFixed(1) : '—'}</td>
       <td class="px-3 py-3.5 text-right"><span class="num font-semibold text-slate-100">${fmt(p.c30)}</span></td>
       <td class="px-3 py-3.5 text-right num text-slate-300">${p.rel30 ? fmt(p.rel30) : '·'}</td>
       <td class="px-3 py-3.5 text-right num text-slate-300">${p.devs30}</td>
@@ -550,7 +552,8 @@ async function openDetail(id){
     <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${chainDot(coin.chain || '多链')}${coin.chain || '多链'}</span>
     <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${coin.category || '—'}</span>
     <span class="text-xs px-2.5 py-1 rounded-md bg-pulse-500/10 text-pulse-300 border border-pulse-500/20 num">市值排名 #${coin.rank ?? '—'}</span>
-    <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">${coin.status === 'archived' ? '已归档（跌出 Top 300）' : (m.last_push ? '采集正常 · ' + timeAgo(m.last_push) + '更新' : '无公开协议代码提交')}</span>
+    <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 num" title="综合活跃分：commits 40% + 开发者 40% + 新鲜度 20% + Release 加成">活跃分 ${m.score != null ? m.score.toFixed(1) : '—'}${m.scoreRank ? ' · 全库 #' + m.scoreRank : ''}</span>
+    <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">${coin.status === 'archived' ? '已归档（跌出 Top 300）' : '采集正常 · ' + timeAgo(m.last_push) + '更新'}</span>
     ${nonProtoRepos.map(r => `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20" title="发行方周边工具仓库，不计入活跃度指标">非协议代码: ${r.full_name}</span>`).join('')}
     ${siteBadge(coin.website)}`;
 
@@ -562,7 +565,7 @@ async function openDetail(id){
     ['30D Releases', fmt(relSum), relSum > 0 ? 'Release 驱动信号' : '本期无发布'],
     ['代码增删（30D）', `+${fmt(m.adds)} / -${fmt(m.dels)}`, '已排除文档类'],
     ['贡献者集中度', contributors.length && m.c30 ? (contributors[0].commits / m.c30).toFixed(2) : '—', contributors.length ? `Top1: ${contributors[0].author || '—'}` : '—'],
-    ['最近更新', timeAgo(m.last_push), '主分支 commit'],
+    ['最近更新', timeAgo(m.last_push), '活跃分支 commit'],
   ];
   $('detailMetrics').innerHTML = metrics.map(x => `
     <div class="bg-night-800 border border-night-600 rounded-xl p-4">

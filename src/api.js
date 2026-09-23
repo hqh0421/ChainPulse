@@ -105,6 +105,14 @@ const server = http.createServer(async (req, res) => {
         const m = byId[row.id] || {};
         row.trend = days.map(d => m[d] || 0);
       }
+      // 综合活跃分：commits 40% + 活跃开发者 40% + 新鲜度 20%（log 归一化抗极值）+ Release 加成
+      const maxC = Math.max(...out.map(r => r.c30 || 0), 1);
+      const maxD = Math.max(...out.map(r => r.devs30 || 0), 1);
+      const logn = (v, max) => Math.log1p(v || 0) / Math.log1p(max);
+      const fresh30 = r => r.last_push ? Math.max(0, 1 - (Date.now() - new Date(r.last_push).getTime()) / (30 * 86400e3)) : 0;
+      const scoreOf = r => Math.round((40 * logn(r.c30, maxC) + 40 * logn(r.devs30, maxD) + 20 * fresh30(r) + ((r.rel30 || 0) > 0 ? 5 : 0)) * 10) / 10;
+      for (const row of out) row.score = scoreOf(row);
+
       return json(res, 200, out);
     }
 
@@ -113,6 +121,20 @@ const server = http.createServer(async (req, res) => {
       const coin = db.prepare(`SELECT * FROM coins WHERE id=?`).get(id);
       if (!coin) return json(res, 404, { error: 'not found' });
       const [metrics] = coinMetrics(`AND co.id=?`, [id]);
+      // 活跃分需全库对比（log 归一化基于全库最大值），并计算活跃排名
+      const allRows = coinMetrics();
+      const maxC = Math.max(...allRows.map(r => r.c30 || 0), 1);
+      const maxD = Math.max(...allRows.map(r => r.devs30 || 0), 1);
+      const logn = (v, max) => Math.log1p(v || 0) / Math.log1p(max);
+      const fresh30 = r => r.last_push ? Math.max(0, 1 - (Date.now() - new Date(r.last_push).getTime()) / (30 * 86400e3)) : 0;
+      const scored = allRows.map(r => ({ ...r, score: 40 * logn(r.c30, maxC) + 40 * logn(r.devs30, maxD) + 20 * fresh30(r) + ((r.rel30 || 0) > 0 ? 5 : 0) }))
+        .sort((a, b) => b.score - a.score);
+      metrics.score = Math.round(scored.find(r => r.id === id)?.score || 0);
+      metrics.scoreRank = scored.findIndex(r => r.id === id) + 1;
+      metrics.prev30 = db.prepare(`
+        SELECT COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
+        WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
+          AND cm.committed_at < datetime('now','-30 days') AND cm.committed_at >= datetime('now','-60 days')`).get(id).n;
       const repos = db.prepare(`SELECT id, full_name, name, stars, pushed_at, prs_24h, prs_30d, non_protocol, releases_30d FROM repos WHERE coin_id=?`).all(id);
       const trend = db.prepare(`
         SELECT d AS date, SUM(n) AS count FROM (
@@ -131,11 +153,7 @@ const server = http.createServer(async (req, res) => {
         WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
         ORDER BY cm.committed_at DESC LIMIT 8`).all(id);
       const alerts = db.prepare(`SELECT rule, severity, detail, last_seen FROM alerts WHERE coin_id=? ORDER BY last_seen DESC`).all(id);
-      const prev30 = db.prepare(`
-        SELECT COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
-        WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
-          AND cm.committed_at < datetime('now','-30 days') AND cm.committed_at >= datetime('now','-60 days')`).get(id).n;
-      return json(res, 200, { coin, metrics, repos, trend, contributors, recent, alerts, prev30 });
+      return json(res, 200, { coin, metrics, repos, trend, contributors, recent, alerts, prev30: metrics.prev30 });
     }
 
     if (url.pathname === '/api/events') {
