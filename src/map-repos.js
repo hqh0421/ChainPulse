@@ -59,6 +59,9 @@ const BAD_REPO = /docs|sdk|example|sample|whitepaper|assets|website|grant|brand/
 // 人工纠错表：CoinGecko links 里没有正确主仓库时在此指定（PRD G1：人工校准一次后自动维护）
 let OVERRIDES = {};
 try { OVERRIDES = JSON.parse(fs.readFileSync(path.join(__dirname, 'repo-overrides.json'), 'utf-8')); } catch (e) {}
+// 官网人工校准：优先于 CoinGecko homepage（CoinGecko 常给产品深链/带推广参数的链接）
+let SITE_OVERRIDES = {};
+try { SITE_OVERRIDES = JSON.parse(fs.readFileSync(path.join(__dirname, 'site-overrides.json'), 'utf-8')); } catch (e) {}
 
 const upRepo = db.prepare(`INSERT OR IGNORE INTO repos (coin_id, owner, name, full_name, non_protocol) VALUES (?, ?, ?, ?, ?)`);
 const updCoin = db.prepare(`UPDATE coins SET chain=?, category=?, website=?, mapped=1, updated_at=? WHERE id=?`);
@@ -143,7 +146,8 @@ async function main() {
     } else {
       console.log('→ 未找到有效 GitHub 仓库');
     }
-    updCoin.run(chain, category, homepage, new Date().toISOString(), coin.id);
+    const website = SITE_OVERRIDES[coin.cg_id] || homepage;
+    updCoin.run(chain, category, website, new Date().toISOString(), coin.id);
     await sleep(CG_INTERVAL); // CoinGecko 节流
   }
   const done = db.prepare(`SELECT COUNT(*) AS n FROM coins WHERE mapped=1`).get();

@@ -1,4 +1,11 @@
 {
+  "hyperliquid": "hyperliquid-dex/node",
+  "monad": "category-labs/monad",
+  "hash-2": "provenance-io/provenance",
+  "railgun": "Railgun-Community/wallet",
+  "kamino": "Kamino-Finance/klend",
+  "origintrail": "OriginTrail/dkg",
+  "kaia": "kaiachain/kaia",
   "binancecoin": "bnb-chain/bsc",
   "solana": "anza-xyz/agave",
   "tether": { "repo": "tetherto/wdk", "non_protocol": true },
@@ -22,7 +29,7 @@
   "thorchain": "thorchain/thornode",
   "iota": "iotaledger/iota",
   "akash-network": "akash-network/node",
-  "axie-infinity": { "repo": "axieinfinity/ronin-archive", "non_protocol": false, "note": "Ronin 节点代码已归档，新验证节点闭源，停更预警为真实信号" },
+  "axie-infinity": { "repo": "axieinfinity/ronin-archive", "note": "Ronin 节点代码已归档，新验证节点闭源，停更预警为真实信号" },
   "conflux-token": "Conflux-Chain/conflux-rust",
   "layerzero": "LayerZero-Labs/LayerZero-v2",
   "raydium": "raydium-io/raydium-amm",
@@ -33,8 +40,8 @@
   "pancakeswap-token": "pancakeswap/pancake-smart-contracts",
   "aerodrome-finance": "aerodrome-finance/slipstream",
   "mantle": "mantlenetworkio/mantle",
-  "hedera-hashgraph": "hashgraph/hedera-services",
-  "dai": "makerdao/dss",
+  "hedera-hashgraph": "hiero-ledger/hiero-consensus-node",
+  "dai": "sky-ecosystem/dss",
   "jito-governance-token": "jito-foundation/jito-solana",
   "injective-protocol": "InjectiveLabs/injective-ts"
 }
