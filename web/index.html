@@ -418,7 +418,6 @@ const timeAgo = iso => {
   if (s < 86400) return `${Math.round(s / 3600)} 小时前`;
   return `${Math.round(s / 86400)} 天前`;
 };
-function seeded(str){ let h=2166136261; for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)} return ()=>{h=Math.imul(h^h>>>15,2246822519);h=Math.imul(h^h>>>13,3266489917);return ((h^=h>>>16)>>>0)/4294967296} }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),2600); }
 async function api(path, opts){ const r = await fetch(API + path, opts); if(!r.ok) throw new Error(path + ' → ' + r.status); return r.json(); }
 
@@ -428,8 +427,10 @@ const CHAIN_COLORS = {
 };
 const chainDot = chain => `<span class="inline-block w-2 h-2 rounded-full ${CHAIN_COLORS[chain]||'bg-slate-400'} mr-1.5"></span>`;
 const trendBars = p => {
-  const r = seeded(p.name); let s = '';
-  for (let i = 0; i < 12; i++) { const h = 18 + Math.round(r() * 70); s += `<div class="bar w-1.5 rounded-sm ${i >= 9 ? 'bg-pulse-400/80' : 'bg-pulse-500/30'}" style="height:${h}%"></div>`; }
+  if (!p.trend || !p.trend.length) return '<span class="text-slate-600 text-xs">—</span>';
+  const max = Math.max(...p.trend, 1);
+  const s = p.trend.map((v, i) =>
+    `<div class="bar w-1.5 rounded-sm ${v === 0 ? 'bg-night-500' : i >= p.trend.length - 3 ? 'bg-pulse-400/80' : 'bg-pulse-500/30'}" style="height:${Math.max(10, Math.round(v / max * 70))}%" title="D-${p.trend.length - i}：${v} commits"></div>`).join('');
   return `<div class="flex items-end gap-[2px] h-7 justify-center">${s}</div>`;
 };
 const activityLevel = p => {

@@ -71,6 +71,20 @@ const server = http.createServer(async (req, res) => {
       if (top) conds.push(`co.rank <= ${top}`);
       const rows = coinMetrics(conds.length ? `AND ${conds.join(' AND ')}` : '', params)
         .map(r => ({ ...r, hasData: r.last_push != null }));
+      // 每币种近 12 天真实 commit 趋势（排行榜迷你柱状图）
+      const trendRows = db.prepare(`
+        SELECT r.coin_id AS id, date(cm.committed_at) AS d, COUNT(*) AS n
+        FROM commits cm JOIN repos r ON r.id=cm.repo_id
+        WHERE r.non_protocol=0 AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-12 days')
+        GROUP BY r.coin_id, d`).all();
+      const days = [];
+      for (let i = 11; i >= 0; i--) days.push(new Date(Date.now() - i * 86400e3).toISOString().slice(0, 10));
+      const byId = {};
+      for (const t of trendRows) (byId[t.id] = byId[t.id] || {})[t.d.slice(0, 10)] = t.n;
+      for (const row of rows) {
+        const m = byId[row.id] || {};
+        row.trend = days.map(d => m[d] || 0);
+      }
       return json(res, 200, rows);
     }
 
