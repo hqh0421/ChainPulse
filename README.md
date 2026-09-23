@@ -8,6 +8,8 @@ Crypto 项目情报平台第一步：**市值 Top 300 币种的开源项目开�
 
 ## 快速开始
 
+> 推荐：配置好  后直接用 Docker 部署（见下方 Docker 段），自动包含以下所有步骤。
+
 ```bash
 # 1. 同步市值 Top 300 币种榜单（CoinGecko 需代理）
 NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:7892 npm run sync-coins
@@ -60,11 +62,15 @@ GitHub REST ─────────────────────► c
 
 本机装有 Docker 的话，一条命令起全套（API + 调度引擎 + 数据持久化）：
 
-\
-- 数据持久化： 目录挂载进容器（SQLite + 日志），重建容器不丢数据
-- 代理：容器内通过  访问宿主机代理（CoinGecko 需要）
-- 健康检查：，异常自动重启
-- 日志文件：容器内  按日切分，已随 volume 持久化
+```bash
+docker compose up -d --build
+docker logs -f chainpulse        # 实时日志（含调度引擎与采集输出）
+```
+
+- 数据持久化：`./data` 目录挂载进容器（SQLite + 日志），重建容器不丢数据
+- 代理：容器内通过 `host.docker.internal:7892` 访问宿主机代理（CoinGecko 需要）
+- 健康检查：`/api/overview`，异常自动重启
+- 日志文件：容器内 `/app/data/logs/` 按日切分，已随 volume 持久化
 
 ## 文档
 
