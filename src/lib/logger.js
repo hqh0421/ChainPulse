@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const LOG_DIR = path.join(__dirname, '..', '..', 'data', 'logs');
+const LOG_DIR = process.env.LOG_DIR || path.join(__dirname, '..', '..', 'logs');
 try { fs.mkdirSync(LOG_DIR, { recursive: true }); } catch (e) {}
 
 function logFile() {

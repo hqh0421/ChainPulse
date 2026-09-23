@@ -60,17 +60,19 @@ GitHub REST ─────────────────────► c
 
 ## Docker 部署（推荐 VPS）
 
-本机装有 Docker 的话，一条命令起全套（API + 调度引擎 + 数据持久化）：
+部署文件在 `docker/` 目录。本机装有 Docker 的话，两条命令起全套（API + 调度引擎 + 数据持久化）：
 
 ```bash
+cd docker
 docker compose up -d --build
-docker logs -f chainpulse        # 实时日志（含调度引擎与采集输出）
+docker logs -f chainpulse                    # 实时日志（docker logs 视角）
 ```
 
-- 数据持久化：`./data` 目录挂载进容器（SQLite + 日志），重建容器不丢数据
+宿主机日志：`logs/app-YYYYMMDD.log` 按日切分（容器挂载至 `/app/logs`），直接 `tail -f` 即可监控。
+
+- 数据持久化：`./data`（SQLite）与 `./logs`（日志）分别挂载进容器，重建容器不丢数据
 - 代理：容器内通过 `host.docker.internal:7892` 访问宿主机代理（CoinGecko 需要）
 - 健康检查：`/api/overview`，异常自动重启
-- 日志文件：容器内 `/app/data/logs/` 按日切分，已随 volume 持久化
 
 ## 文档
 

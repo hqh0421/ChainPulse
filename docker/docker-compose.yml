@@ -1,18 +1,23 @@
-# ChainPulse 一键部署：docker compose up -d --build
+# ChainPulse 一键部署：在 docker/ 目录下执行 docker compose up -d --build
 services:
   chainpulse:
-    build: .
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
     container_name: chainpulse
     restart: unless-stopped
     ports:
       - "8399:8399"
     volumes:
-      - ./data:/app/data
+      - ../data:/app/data
+      - ../logs:/app/logs
     env_file:
-      - .env
+      - ../.env
     environment:
       # 调度间隔（小时）
       - SCHEDULE_INTERVAL_H=6
+      # 日志目录（容器内挂载点）
+      - LOG_DIR=/app/logs
       # CoinGecko 需走宿主机代理（GitHub 可直连，统一走代理亦可）
       - NODE_USE_ENV_PROXY=1
       - HTTPS_PROXY=http://host.docker.internal:7892

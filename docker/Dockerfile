@@ -13,10 +13,10 @@ COPY package.json src/ ./src/
 COPY web/ ./web/
 
 # data/（SQLite 与日志）通过 volume 挂载持久化，不打入镜像
-RUN mkdir -p /app/data && chown -R node:node /app
+RUN mkdir -p /app/data /app/logs && chown -R node:node /app
 USER node
 
-VOLUME ["/app/data"]
+VOLUME ["/app/data", "/app/logs"]
 EXPOSE 8399
 
 # 健康检查：API 可用即健康
