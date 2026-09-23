@@ -5,6 +5,7 @@
 const { execFile } = require('node:child_process');
 const path = require('node:path');
 const db = require('./db');
+const logger = require('./lib/logger');
 
 // 调度间隔（小时），可用 SCHEDULE_INTERVAL_H 覆盖；默认 6 小时（一天 4 轮，满足"一天内全量更新"）
 const INTERVAL_H = Number(process.env.SCHEDULE_INTERVAL_H) || 6;
@@ -20,9 +21,8 @@ const state = {
 };
 
 function log(line) {
-  const ts = new Date().toISOString();
-  console.log(`[scheduler ${ts}] ${line}`);
-  state.history.unshift({ ts, line });
+  logger.info('scheduler', line);
+  state.history.unshift({ ts: new Date().toISOString(), line });
   if (state.history.length > 200) state.history.length = 200;
 }
 

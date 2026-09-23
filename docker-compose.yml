@@ -1,0 +1,26 @@
+# ChainPulse 一键部署：docker compose up -d --build
+services:
+  chainpulse:
+    build: .
+    container_name: chainpulse
+    restart: unless-stopped
+    ports:
+      - "8399:8399"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      # 调度间隔（小时）
+      - SCHEDULE_INTERVAL_H=6
+      # CoinGecko 需走宿主机代理（GitHub 可直连，统一走代理亦可）
+      - NODE_USE_ENV_PROXY=1
+      - HTTPS_PROXY=http://host.docker.internal:7892
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8399/api/overview').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s

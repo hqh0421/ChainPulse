@@ -56,6 +56,16 @@ GitHub REST ─────────────────────► c
 - 预警规则：30D 环比骤降 ≥50%、停更 ≥30 天、单日激增 ≥5× 活跃日中位数、Top1 集中度 ≥70%
 - 数据库：`data/chainpulse.db`（SQLite，WAL），删除即重置
 
+## Docker 部署（推荐 VPS）
+
+本机装有 Docker 的话，一条命令起全套（API + 调度引擎 + 数据持久化）：
+
+\
+- 数据持久化： 目录挂载进容器（SQLite + 日志），重建容器不丢数据
+- 代理：容器内通过  访问宿主机代理（CoinGecko 需要）
+- 健康检查：，异常自动重启
+- 日志文件：容器内  按日切分，已随 volume 持久化
+
 ## 文档
 
 - [docs/01-产品定位.md](docs/01-产品定位.md) ｜ [docs/02-PRD-ChainPulse-V1.md](docs/02-PRD-ChainPulse-V1.md) ｜ [docs/prototype/index.html](docs/prototype/index.html)（静态设计原型）
