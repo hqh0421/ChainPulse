@@ -58,6 +58,14 @@ tailwind.config = {
   .metric-card{flex:0 0 auto;width:170px;min-width:140px;max-width:100%;resize:horizontal;overflow:auto}
   .nav-item.nav-active{background:rgb(var(--c-n700));color:rgb(var(--c-s50))}
   .nav-item-m.nav-active{background:rgb(var(--c-p400));color:rgb(var(--c-ink))}
+  /* 雷达页两栏：比例可拖拽（拖中间分隔条）、采集面板可折叠 */
+  @media (min-width:1280px){
+    #dashGrid{grid-template-columns:minmax(0,var(--lead,2fr)) 8px minmax(300px,1fr)}
+  }
+  #dragSep{cursor:col-resize;background:transparent;transition:background .15s;border-radius:4px}
+  #dragSep:hover,#dragSep.active{background:rgb(var(--c-p500)/.35)}
+  #dashGrid.feed-collapsed{grid-template-columns:minmax(0,1fr)}
+  #dashGrid.feed-collapsed > #rightPanel,#dashGrid.feed-collapsed > #dragSep{display:none}
   html:not(.light) .icon-sun{display:none}
   html.light .icon-moon{display:none}
 </style>
@@ -195,9 +203,9 @@ tailwind.config = {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,var(--lead,2fr))_8px_minmax(300px,1fr)] gap-x-4 gap-y-4" id="dashGrid">
           <!-- 排行榜 -->
-          <div class="xl:col-span-2 bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+          <div id="leadCol" class="xl:col-span-1 min-w-0 bg-night-800 border border-night-600 rounded-xl overflow-hidden">
             <div class="flex items-center justify-between px-5 py-4 border-b border-night-600">
               <h2 class="font-semibold text-slate-100">开发活跃度排行 <span class="text-xs font-normal text-slate-500 ml-1">近 30 天</span></h2>
               <div class="text-xs text-slate-500">点击行查看详情 →</div>
@@ -222,12 +230,16 @@ tailwind.config = {
             </div>
           </div>
 
-          <!-- 实时动态 -->
-          <div class="space-y-4">
+          <!-- 拖拽分隔条：调整排行榜与右侧面板宽度比例 -->
+          <div id="dragSep" class="hidden xl:block w-2 shrink-0 self-stretch" title="拖拽调整两栏宽度"></div>
+
+          <!-- 实时动态 + 预警（可折叠） -->
+          <div class="space-y-4" id="rightPanel">
             <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
               <div class="px-5 py-4 border-b border-night-600 flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <h2 class="font-semibold text-slate-100">采集动态</h2>
+                <button id="feedCollapse" class="ml-auto text-slate-500 hover:text-pulse-300 text-xs px-2 py-0.5 rounded border border-night-600 transition-colors" title="折叠后排行榜占满全宽">折叠 ▸</button>
               </div>
               <div id="feedList" class="divide-y divide-night-600/60 max-h-[520px] overflow-y-auto"></div>
             </div>
@@ -706,6 +718,31 @@ renderAlertRules();
 showPage('dashboard');
 refresh();
 setInterval(() => refresh(), 5 * 60 * 1000);
+
+/* ================= 雷达页两栏：拖拽调宽 + 采集面板折叠 ================= */
+const dashGrid = $('dashGrid'), dragSep = $('dragSep');
+let sepDragging = false;
+
+dragSep.addEventListener('mousedown', e => {
+  if (window.innerWidth < 1280) return;
+  sepDragging = true; dragSep.classList.add('active');
+  e.preventDefault();
+});
+document.addEventListener('mousemove', e => {
+  if (!sepDragging) return;
+  const rect = dashGrid.getBoundingClientRect();
+  const lead = Math.max(560, Math.min(e.clientX - rect.left, rect.width - 320));
+  dashGrid.style.setProperty('--lead', lead + 'px');
+});
+document.addEventListener('mouseup', () => { if (sepDragging) { sepDragging = false; dragSep.classList.remove('active'); } });
+
+function applyFeedCollapsed(collapsed) {
+  dashGrid.classList.toggle('feed-collapsed', collapsed);
+  $('feedCollapse').textContent = collapsed ? '展开面板 ▸' : '折叠 ▸';
+  try { localStorage.setItem('cp-feed-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+}
+$('feedCollapse').addEventListener('click', () => applyFeedCollapsed(!dashGrid.classList.contains('feed-collapsed')));
+try { if (localStorage.getItem('cp-feed-collapsed') === '1') applyFeedCollapsed(true); } catch (e) {}
 </script>
 </body>
 </html>
