@@ -6,6 +6,7 @@
 const dotenv = require('./lib/dotenv');
 const { ghPaginate, ghRepo, ghCommitDetail, isDocOnly, ghHeaders } = require('./lib/gh');
 const { getJSON, sleep } = require('./lib/http');
+const logger = require('./lib/logger');
 const db = require('./db');
 
 const args = process.argv.slice(2);
@@ -39,12 +40,12 @@ function median(arr) {
 
 function raiseAlert(coinId, rule, severity, detail) {
   upAlert.run(coinId, rule, severity, detail, now(), now());
-  console.log(`  [预警] ${rule}: ${detail}`);
+  logger.info('collect', `[预警] ${rule}: ${detail}`);
 }
 
 async function collectRepo(repo, coin) {
   const full = repo.full_name;
-  const log = tag => process.stdout.write(`  ${full} ${tag}\n`);
+  const log = tag => logger.info('collect', `${full} ${tag}`);
 
   // 1) 仓库元信息
   const meta = await ghRepo(full);
@@ -207,18 +208,18 @@ async function main() {
   const skipped = db.prepare(`
     SELECT COUNT(*) n FROM repos r JOIN coins c ON c.id=r.coin_id
     WHERE c.status='active' AND r.last_collect >= datetime('now','-20 hours')`).get().n;
-  console.log(`待采集仓库：${repos.length}（20 小时内已采 ${skipped} 个跳过）${process.env.GITHUB_TOKEN ? '' : '（无 GITHUB_TOKEN，限额 60/h，建议先 --limit 5）'}`);
+  logger.info('collect', `待采集仓库：${repos.length}（20 小时内已采 ${skipped} 个跳过）${process.env.GITHUB_TOKEN ? '' : '（无 GITHUB_TOKEN，限额 60/h，建议先 --limit 5）'}`);
 
   for (const repo of repos) {
     try {
       await collectRepo(repo, { id: repo.coin_id, name: repo.coin_name });
     } catch (e) {
-      console.error(`  ${repo.full_name} 采集失败：${e.message}`);
+      logger.error('collect', `${repo.full_name} 采集失败：${e.message}`);
     }
     await sleep(400);
   }
 
-  console.log('计算预警…');
+  logger.info('collect', '计算预警…');
   const coins = db.prepare(`SELECT DISTINCT coin_id FROM repos WHERE coin_id IN (SELECT id FROM coins WHERE status='active')`).all();
   for (const { coin_id } of coins) {
     const coin = db.prepare(`SELECT * FROM coins WHERE id=?`).get(coin_id);
@@ -226,6 +227,6 @@ async function main() {
   }
   const ev = db.prepare(`SELECT COUNT(*) n FROM events`).get().n;
   const al = db.prepare(`SELECT COUNT(*) n FROM alerts`).get().n;
-  console.log(`采集完成：events=${ev} alerts=${al}`);
+  logger.info('collect', `采集完成：commits=${db.prepare('SELECT COUNT(*) n FROM commits').get().n} events=${ev} alerts=${al}`);
 }
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(e => { logger.error('collect', String(e && e.stack || e)); process.exit(1); });
