@@ -64,8 +64,11 @@ tailwind.config = {
   }
   #dragSep{cursor:col-resize;background:transparent;transition:background .15s;border-radius:4px}
   #dragSep:hover,#dragSep.active{background:rgb(var(--c-p500)/.35)}
-  #dashGrid.feed-collapsed{grid-template-columns:minmax(0,1fr)}
-  #dashGrid.feed-collapsed > #rightPanel,#dashGrid.feed-collapsed > #dragSep{display:none}
+  #dashGrid.feed-collapsed{grid-template-columns:minmax(0,1fr) 8px 48px}
+  #dashGrid.feed-collapsed > #rightPanel{overflow:hidden}
+  #dashGrid.feed-collapsed > #rightPanel > *:not(#expandTab){display:none}
+  #dashGrid.feed-collapsed > #rightPanel > #expandTab{display:flex}
+  #expandTab{display:none}
   html:not(.light) .icon-sun{display:none}
   html.light .icon-moon{display:none}
 </style>
@@ -233,8 +236,12 @@ tailwind.config = {
           <!-- 拖拽分隔条：调整排行榜与右侧面板宽度比例 -->
           <div id="dragSep" class="hidden xl:block w-2 shrink-0 self-stretch" title="拖拽调整两栏宽度"></div>
 
-          <!-- 实时动态 + 预警（可折叠） -->
+          <!-- 实时动态 + 预警（可折叠；折叠后保留窄竖条供展开） -->
           <div class="space-y-4" id="rightPanel">
+            <button id="expandTab" class="hidden w-full rounded-xl bg-night-800 border border-night-600 py-4 flex-col items-center gap-2 text-xs text-slate-400 hover:text-pulse-300 hover:border-pulse-500/40 transition-colors" title="展开采集动态与预警">
+              <span class="text-slate-300" style="writing-mode:vertical-lr;letter-spacing:4px">采集动态</span>
+              <span class="text-pulse-300">◂</span>
+            </button>
             <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
               <div class="px-5 py-4 border-b border-night-600 flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -742,6 +749,7 @@ function applyFeedCollapsed(collapsed) {
   try { localStorage.setItem('cp-feed-collapsed', collapsed ? '1' : '0'); } catch (e) {}
 }
 $('feedCollapse').addEventListener('click', () => applyFeedCollapsed(!dashGrid.classList.contains('feed-collapsed')));
+$('expandTab').addEventListener('click', () => applyFeedCollapsed(false));
 try { if (localStorage.getItem('cp-feed-collapsed') === '1') applyFeedCollapsed(true); } catch (e) {}
 </script>
 </body>
