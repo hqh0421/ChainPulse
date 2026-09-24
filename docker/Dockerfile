@@ -1,8 +1,11 @@
 # ChainPulse — 零依赖 Node 24 运行时
 FROM node:24-alpine
 
+# 中国时区（日志与调度时间按北京时间走）
+RUN apk add --no-cache tzdata tini
+ENV TZ=Asia/Shanghai
+
 # tini：正确转发信号（Ctrl-C / docker stop 优雅退出）
-RUN apk add --no-cache tini
 ENTRYPOINT ["/sbin/tini", "--"]
 
 WORKDIR /app

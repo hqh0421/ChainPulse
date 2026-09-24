@@ -16,6 +16,8 @@ services:
     env_file:
       - ../.env
     environment:
+      # 时区：中国时间
+      - TZ=Asia/Shanghai
       # 调度间隔（小时）
       - SCHEDULE_INTERVAL_H=12
       # 日志目录（容器内挂载点）
