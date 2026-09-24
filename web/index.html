@@ -54,6 +54,8 @@ tailwind.config = {
   ::-webkit-scrollbar-thumb{background:rgb(var(--c-thumb));border-radius:4px}
   .num{font-variant-numeric:tabular-nums}
   .bar{transition:height .4s ease}
+  /* 指标卡：可拖拽右下角调整宽度（适配长数值），放不下自动换行、不拉伸 */
+  .metric-card{flex:0 0 auto;width:170px;min-width:140px;max-width:100%;resize:horizontal;overflow:auto}
   .nav-item.nav-active{background:rgb(var(--c-n700));color:rgb(var(--c-s50))}
   .nav-item-m.nav-active{background:rgb(var(--c-p400));color:rgb(var(--c-ink))}
   html:not(.light) .icon-sun{display:none}
@@ -311,7 +313,7 @@ tailwind.config = {
           </div>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-4" id="detailMetrics"></div>
+        <div class="flex flex-wrap gap-3 mb-4" id="detailMetrics"></div>
 
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
           <div class="xl:col-span-2 bg-night-800 border border-night-600 rounded-xl p-5">
@@ -568,7 +570,7 @@ async function openDetail(id){
     ['最近更新', timeAgo(m.last_push), '活跃分支 commit'],
   ];
   $('detailMetrics').innerHTML = metrics.map(x => `
-    <div class="bg-night-800 border border-night-600 rounded-xl p-4">
+    <div class="metric-card bg-night-800 border border-night-600 rounded-xl p-4">
       <div class="text-[11px] text-slate-500 mb-1.5">${x[0]}</div>
       <div class="num text-base font-bold text-slate-50">${x[1]}</div>
       <div class="text-[11px] text-slate-500 mt-1">${x[2]}</div>
