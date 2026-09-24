@@ -1,4 +1,6 @@
 # ChainPulse 一键部署：在 docker/ 目录下执行 docker compose up -d --build
+# 代理说明：GitHub 可直连（VPS/境外无需代理）；若部署环境需要代理访问外部 API，
+# 在部署目录的 .env 中配置 NODE_USE_ENV_PROXY=1 与 HTTPS_PROXY 即可（勿在此硬编码）。
 services:
   chainpulse:
     build:
@@ -18,9 +20,6 @@ services:
       - SCHEDULE_INTERVAL_H=12
       # 日志目录（容器内挂载点）
       - LOG_DIR=/app/logs
-      # CoinGecko 需走宿主机代理（GitHub 可直连，统一走代理亦可）
-      - NODE_USE_ENV_PROXY=1
-      - HTTPS_PROXY=http://host.docker.internal:7892
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
