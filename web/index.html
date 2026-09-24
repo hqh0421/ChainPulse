@@ -563,14 +563,14 @@ async function openDetail(id){
     ['7D Commits', fmt(m.c7), '—'],
     ['活跃开发者', fmt(m.devs30), '30 天去重'],
     ['30D Releases', fmt(relSum), relSum > 0 ? 'Release 驱动信号' : '本期无发布'],
-    ['代码增删（30D）', `+${fmt(m.adds)} / -${fmt(m.dels)}`, '已排除文档类'],
+    ['代码增删（30D）', `<span class="text-emerald-400">+${fmt(m.adds)}</span><br><span class="text-rose-400">-${fmt(m.dels)}</span>`, '已排除文档类'],
     ['贡献者集中度', contributors.length && m.c30 ? (contributors[0].commits / m.c30).toFixed(2) : '—', contributors.length ? `Top1: ${contributors[0].author || '—'}` : '—'],
     ['最近更新', timeAgo(m.last_push), '活跃分支 commit'],
   ];
   $('detailMetrics').innerHTML = metrics.map(x => `
     <div class="bg-night-800 border border-night-600 rounded-xl p-4">
       <div class="text-[11px] text-slate-500 mb-1.5">${x[0]}</div>
-      <div class="num text-lg font-bold text-slate-50 truncate">${x[1]}</div>
+      <div class="num text-base font-bold text-slate-50">${x[1]}</div>
       <div class="text-[11px] text-slate-500 mt-1">${x[2]}</div>
     </div>`).join('');
 
