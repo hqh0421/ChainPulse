@@ -45,7 +45,8 @@ node -e "require('./src/scheduler').runCycle('手动').then(()=>process.exit(0))
 ```
 CoinGecko 榜单 ──► sync-coins ──► coins（市值排名/链/赛道）
       │                                │
-      └── repos_url 自动映射 ► map-repos ──► repos（主仓库，star 最高）
+      ├── 官网爬取（discover-web，主链路）──► repos（官方自指链接优先）
+      └── CoinGecko links（map-repos，兜底）──► repos（star 最高）
                                                   │
 GitHub REST ─────────────────────► collect ──► commits（60 天窗口，增量）
                                                   │   ├─ events（动态 Feed / Release）

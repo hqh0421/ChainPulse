@@ -1,5 +1,5 @@
 'use strict';
-/** 内置调度引擎：定时自动执行 榜单同步 → 仓库映射 → 增量采集 → 数据清理
+/** 内置调度引擎：定时自动执行 榜单同步 → 官网映射发现 → CoinGecko 兜底 → 增量采集 → 数据清理
  *  由 api.js 启动；状态通过 /api/scheduler 暴露；支持手动触发（runCycle）。
  */
 const dotenv = require('./lib/dotenv');
@@ -57,7 +57,9 @@ async function runCycle(trigger = '定时') {
   const steps = [];
   const stepDefs = [
     ['sync-coins.js', [], 10 * 60 * 1000, '榜单同步（CoinGecko）'],
-    ['map-repos.js', ['--all'], 45 * 60 * 1000, '仓库映射（新进榜币种）'],
+    // 映射优先级（用户定调）：官网爬取为主（项目方自指、不耗 CoinGecko 额度），CoinGecko links 兜底
+    ['discover-web.js', ['--limit', '300'], 45 * 60 * 1000, '官网映射发现（主链路）'],
+    ['map-repos.js', ['--all'], 45 * 60 * 1000, 'CoinGecko 映射兜底'],
     ['collect.js', ['--limit', '300'], 60 * 60 * 1000, '增量采集（GitHub）'],
   ];
   try {
