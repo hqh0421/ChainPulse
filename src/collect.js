@@ -3,6 +3,7 @@
  *  用法：node src/collect.js [--limit 10]
  *  建议设置 GITHUB_TOKEN（提升限额 60/h → 5000/h）；stats 补抓上限可用 GITHUB_STATS_CAP 调整
  */
+const dotenv = require('./lib/dotenv');
 const { ghPaginate, ghRepo, ghCommitDetail, isDocOnly, ghHeaders } = require('./lib/gh');
 const { getJSON, sleep } = require('./lib/http');
 const db = require('./db');

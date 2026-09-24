@@ -3,6 +3,7 @@
  *  用法：node src/sync-coins.js [--limit 300]
  *  注意：CoinGecko 需代理运行 → NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:7892
  */
+const dotenv = require('./lib/dotenv');
 const { getJSON } = require('./lib/http');
 const db = require('./db');
 

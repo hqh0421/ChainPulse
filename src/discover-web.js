@@ -6,6 +6,7 @@
  *    node src/discover-web.js [--limit 50]       # 发现并入库（默认无映射的币）
  *  CoinGecko 需代理：NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:7892
  */
+const dotenv = require('./lib/dotenv');
 const { sleep } = require('./lib/http');
 const { ghRepo, ghHeaders } = require('./lib/gh');
 const db = require('./db');

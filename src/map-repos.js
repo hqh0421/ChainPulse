@@ -3,6 +3,7 @@
  *  用法：node src/map-repos.js [--limit 10 | --all] [--force]
  *  CoinGecko 免费限额约 10~30 次/分钟 → 逐币间隔 2.5s；--limit 防呆，全量加 --all
  */
+const dotenv = require('./lib/dotenv');
 const { getJSON, sleep } = require('./lib/http');
 const { ghRepo } = require('./lib/gh');
 const db = require('./db');

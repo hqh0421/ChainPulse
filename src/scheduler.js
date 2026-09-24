@@ -2,6 +2,7 @@
 /** 内置调度引擎：定时自动执行 榜单同步 → 仓库映射 → 增量采集 → 数据清理
  *  由 api.js 启动；状态通过 /api/scheduler 暴露；支持手动触发（runCycle）。
  */
+const dotenv = require('./lib/dotenv');
 const { execFile } = require('node:child_process');
 const path = require('node:path');
 const db = require('./db');

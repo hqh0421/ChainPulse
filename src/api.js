@@ -2,11 +2,14 @@
 /** ChainPulse API + 静态前端服务（node:http，零依赖）
  *  用法：node src/api.js  → http://localhost:8399
  */
+const dotenv = require('./lib/dotenv');
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
 const db = require('./db');
 const scheduler = require('./scheduler');
+const gh = require('./lib/gh');
+const logger = require('./lib/logger');
 
 const PORT = Number(process.env.PORT) || 8399;
 const WEB_DIR = path.join(__dirname, '..', 'web');
@@ -203,5 +206,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`ChainPulse API → http://localhost:${PORT}`);
+  console.log(`配置摘要 → token 池: ${gh.TOKEN_COUNT} 个 | 代理: ${process.env.HTTPS_PROXY || '直连'} | CoinGecko key: ${process.env.X_CG_DEMO_API_KEY ? '已配置' : '未配置'} | 调度间隔: ${scheduler.INTERVAL_H}h`);
   scheduler.start();
 });
