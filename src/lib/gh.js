@@ -72,6 +72,15 @@ async function ghLatestRelease(fullName) {
   return status === 200 ? data : null;
 }
 
+/** README 原文（raw markdown）；404/私有返回 null */
+async function ghReadme(fullName) {
+  const res = await fetch(`${GH}/repos/${fullName}/readme`, {
+    headers: { ...ghHeaders(), accept: 'application/vnd.github.raw+json' },
+  });
+  if (res.status !== 200) return null;
+  return await res.text();
+}
+
 /** 文档类提交判定：所有变更文件均命中文档路径（PRD F-003 降噪规则） */
 function isDocOnly(files) {
   if (!Array.isArray(files) || files.length === 0) return false;
@@ -79,4 +88,4 @@ function isDocOnly(files) {
   return files.every(f => docRe.test(f.filename || ''));
 }
 
-module.exports = { ghGet, ghPaginate, ghRepo, ghCommitDetail, ghLatestRelease, isDocOnly, ghHeaders, GH, TOKEN_COUNT: TOKENS.length };
+module.exports = { ghGet, ghPaginate, ghRepo, ghCommitDetail, ghReadme, ghLatestRelease, isDocOnly, ghHeaders, GH, TOKEN_COUNT: TOKENS.length };

@@ -340,7 +340,7 @@ V1 仅采集**公开** GitHub 数据、无用户生成内容、单用户自用�
 
 ### 8.1 原型链接
 
-- **HTML 交互原型**: [prototype/index.html](../prototype/index.html)（浏览器直接打开）
+- **HTML 交互原型**: [prototype/index.html](../../prototype/index.html)（浏览器直接打开）
 - 覆盖页面：Dashboard / 项目库 / 项目详情（Ethereum 示例）/ 大额交易监控（V2 预览）/ 预警中心
 
 ### 8.2 设计说明
@@ -381,7 +381,7 @@ V1 仅采集**公开** GitHub 数据、无用户生成内容、单用户自用�
 - 竞品与调研来源：ChatGPT 调研对话（2026-09-22，chatgpt.com/share/6ab2149d-8a0c-83e9-a90a-a0de5472c303）
 - **产品全景规划**：《币圈综合信息与社交APP 产品设计文档.docx》（同目录）——第三步（实盘社区+社交）的详细参考，监测部分已按本 PRD 口径收编；两文档冲突时以本 PRD 为准（假设 A8）
 - 关联文档：[01-产品定位.md](./01-产品定位.md)
-- 原型：[prototype/index.html](../prototype/index.html)
+- 原型：[prototype/index.html](../../prototype/index.html)
 - OSSInsight: https://github.com/pingcap/ossinsight ｜ DeveloperActivity: https://www.developeractivity.com/ ｜ GHTorrent: https://github.com/ghtorrent ｜ Git-of-Theseus: https://github.com/erikbern/git-of-theseus ｜ GrimoireLab: https://github.com/chaoss/grimoirelab
 
 ---

@@ -79,5 +79,7 @@ CREATE TABLE IF NOT EXISTS alerts (
 // 轻量迁移：旧库补列
 try { db.exec('ALTER TABLE repos ADD COLUMN non_protocol INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
 try { db.exec('ALTER TABLE repos ADD COLUMN releases_30d INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+try { db.exec('ALTER TABLE repos ADD COLUMN description TEXT'); } catch (e) {}
+try { db.exec('ALTER TABLE repos ADD COLUMN readme_intro TEXT'); } catch (e) {}
 
 module.exports = db;

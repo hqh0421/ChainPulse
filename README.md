@@ -55,7 +55,7 @@ GitHub REST ─────────────────────► c
                               api.js（SQLite 聚合查询 + 静态托管）──► web/（前端）
 ```
 
-- 指标口径见 [docs/02-PRD-ChainPulse-V1.md](docs/02-PRD-ChainPulse-V1.md) F-003
+- 指标口径见 [docs/产品/02-PRD-ChainPulse-V1.md](docs/产品/02-PRD-ChainPulse-V1.md) F-003
 - 预警规则：30D 环比骤降 ≥50%、停更 ≥30 天、单日激增 ≥5× 活跃日中位数、Top1 集中度 ≥70%
 - 数据库：`data/chainpulse.db`（SQLite，WAL），删除即重置
 
@@ -77,4 +77,6 @@ docker logs -f chainpulse                    # 实时日志（docker logs 视角
 
 ## 文档
 
-- [docs/01-产品定位.md](docs/01-产品定位.md) ｜ [docs/02-PRD-ChainPulse-V1.md](docs/02-PRD-ChainPulse-V1.md) ｜ [docs/prototype/index.html](docs/prototype/index.html)（静态设计原型）
+- 产品：[docs/产品/01-产品定位.md](docs/产品/01-产品定位.md) ｜ [docs/产品/02-PRD-ChainPulse-V1.md](docs/产品/02-PRD-ChainPulse-V1.md)
+- 技术：[docs/技术/03-技术方案-链上大额交易.md](docs/技术/03-技术方案-链上大额交易.md) ｜ [docs/技术/04-技术设计-GitHub代码更新.md](docs/技术/04-技术设计-GitHub代码更新.md)
+- 原型：[docs/prototype/index.html](docs/prototype/index.html)（静态设计原型）

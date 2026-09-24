@@ -4,7 +4,7 @@
  *  建议设置 GITHUB_TOKEN（提升限额 60/h → 5000/h）；stats 补抓上限可用 GITHUB_STATS_CAP 调整
  */
 const dotenv = require('./lib/dotenv');
-const { ghPaginate, ghRepo, ghCommitDetail, isDocOnly, ghHeaders } = require('./lib/gh');
+const { ghPaginate, ghRepo, ghCommitDetail, ghReadme, isDocOnly, ghHeaders } = require('./lib/gh');
 const { getJSON, sleep } = require('./lib/http');
 const logger = require('./lib/logger');
 const db = require('./db');
@@ -43,6 +43,27 @@ function raiseAlert(coinId, rule, severity, detail) {
   logger.info('collect', `[预警] ${rule}: ${detail}`);
 }
 
+/** README 转纯文本取首段摘录（去徽章/图片/HTML，前 1000 字） */
+function introFromReadme(md, maxLen = 1000) {
+  if (!md) return null;
+  const clean = md
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<div[^>]*>[\s\S]*?<\/div>/gi, '')
+    .replace(/<p[^>]*>|<\/p>/gi, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\(([^)]*)\)/g, '$1')
+    .replace(/[\*_~`]{1,3}/g, '');
+  const paras = clean.split(/\n\s*\n/).map(p => p.replace(/\s+/g, ' ').trim()).filter(p => p.length > 40 && !/^http/.test(p));
+  const out = [];
+  let len = 0;
+  for (const p of paras) {
+    out.push(p);
+    len += p.length;
+    if (len >= maxLen) break;
+  }
+  return out.join('  ') || null;
+}
+
 async function collectRepo(repo, coin) {
   const full = repo.full_name;
   const log = tag => logger.info('collect', `${full} ${tag}`);
@@ -50,6 +71,15 @@ async function collectRepo(repo, coin) {
   // 1) 仓库元信息
   const meta = await ghRepo(full);
   if (!meta) { log('→ 仓库不可访问，跳过'); return; }
+
+  // 1b) 项目简介：README 首段摘录（详情页简介卡展示；仅首次或缺失时拉取）
+  if (!repo.description || !repo.readme_intro) {
+    try {
+      const rm = await ghReadme(full);
+      const updDesc = db.prepare(`UPDATE repos SET description=?, readme_intro=? WHERE id=?`);
+      updDesc.run(meta.description ?? null, rm ? introFromReadme(rm) : null, repo.id);
+    } catch (e) { /* README 拉取失败不阻塞采集 */ }
+  }
 
   // 2) 近 60 天 commits（支持 30 天环比骤降判定）
   let inserted = 0;
@@ -142,6 +172,9 @@ async function collectRepo(repo, coin) {
   }
 
   updRepo.run(meta.stargazers_count || 0, meta.pushed_at || null, now(), latest ? latest.sha : repo.last_commit_sha, prs24, prs30, rel30, repo.id);
+  if (meta.description && !repo.description) {
+    db.prepare(`UPDATE repos SET description=? WHERE id=?`).run(meta.description, repo.id);
+  }
   log(`→ commits60d ${list.length}（新增 ${inserted}）· +${adds}/-${dels} · PR24h ${prs24}`);
   return { inserted };
 }

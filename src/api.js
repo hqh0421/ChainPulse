@@ -139,7 +139,7 @@ const server = http.createServer(async (req, res) => {
         SELECT COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
         WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
           AND cm.committed_at < datetime('now','-30 days') AND cm.committed_at >= datetime('now','-60 days')`).get(id).n;
-      const repos = db.prepare(`SELECT id, full_name, name, stars, pushed_at, prs_24h, prs_30d, non_protocol, releases_30d FROM repos WHERE coin_id=?`).all(id);
+      const repos = db.prepare(`SELECT id, full_name, name, stars, pushed_at, prs_24h, prs_30d, non_protocol, releases_30d, description, readme_intro FROM repos WHERE coin_id=?`).all(id);
       const trend = db.prepare(`
         SELECT d AS date, SUM(n) AS count FROM (
           SELECT date(cm.committed_at) d, COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
