@@ -15,7 +15,7 @@ services:
       - ../.env
     environment:
       # 调度间隔（小时）
-      - SCHEDULE_INTERVAL_H=6
+      - SCHEDULE_INTERVAL_H=12
       # 日志目录（容器内挂载点）
       - LOG_DIR=/app/logs
       # CoinGecko 需走宿主机代理（GitHub 可直连，统一走代理亦可）

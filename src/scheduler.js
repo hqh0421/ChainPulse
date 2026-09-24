@@ -8,8 +8,8 @@ const path = require('node:path');
 const db = require('./db');
 const logger = require('./lib/logger');
 
-// 调度间隔（小时），可用 SCHEDULE_INTERVAL_H 覆盖；默认 6 小时（一天 4 轮，满足"一天内全量更新"）
-const INTERVAL_H = Number(process.env.SCHEDULE_INTERVAL_H) || 6;
+// 调度间隔（小时），可用 SCHEDULE_INTERVAL_H 覆盖；默认 12 小时（一天 2 轮，满足"一天内全量更新"）
+const INTERVAL_H = Number(process.env.SCHEDULE_INTERVAL_H) || 12;
 // 单步超时（毫秒）
 const STEP_TIMEOUT = Number(process.env.SCHEDULE_STEP_TIMEOUT_MIN || 60) * 60 * 1000;
 

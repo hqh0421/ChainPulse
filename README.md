@@ -20,7 +20,7 @@ npm run map-repos -- --limit 5
 # 3. 采集开发数据（建议设置 GITHUB_TOKEN，无 token 时限额 60 次/小时）
 GITHUB_TOKEN=ghp_xxx npm run collect          # 或 npm run collect -- --limit 3
 
-# 4. 启动服务（内置调度引擎：每 6 小时自动 榜单同步+增量采集+数据清理）
+# 4. 启动服务（内置调度引擎：每 12 小时自动 榜单同步+增量采集+数据清理）
 npm run dev                                    # → http://localhost:8399
 
 # 手动触发一轮完整周期（不等定时）
