@@ -5,11 +5,11 @@
   "description": "ChainPulse 链脉 · Crypto 项目情报平台 — V1 Crypto Code Radar",
   "type": "commonjs",
   "scripts": {
-    "sync-coins": "node src/sync-coins.js",
-    "map-repos": "node src/map-repos.js",
-    "collect": "node src/collect.js",
-    "dev": "node src/api.js",
-    "discover": "node src/discover-web.js"
+    "sync-coins": "chcp 65001 >nul & node src/sync-coins.js",
+    "map-repos": "chcp 65001 >nul & node src/map-repos.js",
+    "collect": "chcp 65001 >nul & node src/collect.js",
+    "dev": "chcp 65001 >nul & node src/api.js",
+    "discover": "chcp 65001 >nul & node src/discover-web.js"
   },
   "engines": {
     "node": ">=24"
