@@ -20,6 +20,8 @@ services:
       - SCHEDULE_INTERVAL_H=12
       # 日志目录（容器内挂载点）
       - LOG_DIR=/app/logs
+      # 容器内访问宿主机 mihomo 代理（覆盖 .env 的 127.0.0.1 写法）
+      - HTTPS_PROXY=http://host.docker.internal:7890
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
