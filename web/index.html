@@ -326,8 +326,8 @@ tailwind.config = {
               <div class="flex items-center gap-2 mt-2 flex-wrap" id="detailTags"></div>
             </div>
             <div class="ml-auto text-right">
-              <div class="text-xs text-slate-500">价格 / 市值</div>
-              <div class="num text-lg font-semibold text-slate-300 mt-0.5">V3 接入</div>
+              <div class="text-xs text-slate-500">价格 <span class="text-slate-600">· 市值 #<span id="detailRank">–</span></span></div>
+              <div class="num text-lg font-semibold text-slate-100 mt-0.5" id="detailPrice">–</div>
             </div>
           </div>
         </div>
@@ -372,13 +372,18 @@ tailwind.config = {
                 <p id="projIntro" class="text-xs text-slate-400 leading-relaxed max-h-40 overflow-y-auto"></p>
               </div>
             </div>
-            <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-5">
-              <div class="flex items-center gap-2 mb-3">
-                <h2 class="font-semibold text-slate-300">On-chain 链上脉搏</h2>
-                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">大额转账已上线</span>
+            <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-night-600 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-pulse-400"></span>
+                <h2 class="font-semibold text-slate-100">On-chain 链上脉搏</h2>
+                <button data-page="whales" class="ml-auto nav-item text-xs text-pulse-300 hover:text-pulse-200">全部大额 →</button>
               </div>
-              <p class="text-xs text-slate-500 leading-relaxed mb-4">该币种的链上大额转账已可在「大额交易」页查看；鲸鱼钱包流向、交易所流入流出标注与「代码 × 资金」背离信号将在后续版本加入。</p>
-              <button data-page="whales" class="nav-item w-full py-2 text-xs font-medium text-pulse-300 bg-pulse-500/10 border border-pulse-500/20 rounded-lg hover:bg-pulse-500/20 transition-colors">查看大额交易页 →</button>
+              <div class="px-5 py-4">
+                <div id="chainDivergence" class="hidden mb-3 text-xs px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 leading-relaxed"></div>
+                <div id="chainStats" class="grid grid-cols-3 gap-2 mb-4"></div>
+                <div id="chainTop" class="space-y-2"></div>
+                <div id="chainEmpty" class="hidden text-xs text-slate-500 text-center py-4">该币种暂无链上大额转账记录（覆盖 5 条 EVM 链 · Top 300 合约）</div>
+              </div>
             </div>
             <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-5">
               <div class="flex items-center gap-2 mb-2">
@@ -657,7 +662,7 @@ let currentCoinId = null;
 async function openDetail(id){
   currentCoinId = id;
   const d = await api('/api/coins/' + id);
-  const { coin, metrics: m, repos, trend, contributors, recent, alerts } = d;
+  const { coin, metrics: m, repos, trend, contributors, recent, alerts, whales, divergence } = d;
   $('detailName').textContent = coin.name;
   // 仓库渲染为可点击的 GitHub 链接（新标签打开）
   const repoLinks = repos.length
@@ -665,6 +670,10 @@ async function openDetail(id){
     : '<span class="text-slate-500">未映射仓库</span>';
   $('detailSymbol').innerHTML = `<span class="mr-2 text-slate-400">${coin.symbol}</span>${repoLinks}`;
   $('detailLogo').textContent = (coin.symbol || '?')[0];
+  // 价格卡（榜单接口自带现价；区间格式化）
+  const priceFmt = p => p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 0 }) : p >= 1 ? p.toFixed(2) : p >= 0.01 ? p.toFixed(4) : p.toFixed(6);
+  $('detailPrice').innerHTML = coin.price_usd != null ? `<span class="text-slate-50">$${priceFmt(coin.price_usd)}</span>` : '<span class="text-slate-500">待榜单同步</span>';
+  $('detailRank').textContent = coin.rank ?? '—';
   const nonProtoRepos = repos.filter(r => r.non_protocol);
   $('detailTags').innerHTML = `
     <span class="text-xs px-2.5 py-1 rounded-md bg-night-700 text-slate-300">${chainDot(coin.chain || '多链')}${coin.chain || '多链'}</span>
@@ -732,6 +741,29 @@ async function openDetail(id){
       <span class="ml-auto text-[11px] text-slate-500 shrink-0 hidden sm:inline">${timeAgo(c.time)}</span>
       <span class="num text-[11px] shrink-0 w-24 text-right"><span class="text-emerald-400">+${c.adds ?? '?'}</span> <span class="text-rose-400">-${c.dels ?? '?'}</span></span>
     </div>`).join('') || '<div class="px-5 py-10 text-center text-slate-500 text-sm">暂无 commit 数据</div>';
+
+  // On-chain 链上脉搏（口径同大额页 KPI：排除铸造/销毁与口径异常单）
+  const w = whales || { count24h: 0, usd24h: 0, inflowEx24h: 0, outflowEx24h: 0, top: [] };
+  if (divergence) { $('chainDivergence').textContent = '⚠ 背离信号：' + divergence; $('chainDivergence').classList.remove('hidden'); }
+  else $('chainDivergence').classList.add('hidden');
+  const net = w.inflowEx24h - w.outflowEx24h;
+  const netCell = Math.abs(net) > 5e5
+    ? `<div class="num text-base font-bold ${net > 0 ? 'text-rose-400' : 'text-emerald-400'}">${net > 0 ? '流入' : '流出'} ${usdFmt(Math.abs(net))}</div><div class="text-[10px] text-slate-500">交易所（24h 净）</div>`
+    : `<div class="num text-base font-bold text-slate-300">均衡</div><div class="text-[10px] text-slate-500">交易所（24h 净）</div>`;
+  $('chainStats').innerHTML = `
+    <div class="bg-night-700/40 rounded-lg py-2.5"><div class="num text-base font-bold text-slate-50">${fmt(w.count24h)}</div><div class="text-[10px] text-slate-500">24h 大额笔数</div></div>
+    <div class="bg-night-700/40 rounded-lg py-2.5"><div class="num text-base font-bold text-slate-50">${usdFmt(w.usd24h)}</div><div class="text-[10px] text-slate-500">24h USD 总额</div></div>
+    <div class="bg-night-700/40 rounded-lg py-2.5">${netCell}</div>`;
+  const sideName = (a, label, side) => label ? label : (a === W_ZERO ? (side === 'from' ? '铸造' : '销毁') : shortAddr(a));
+  $('chainTop').innerHTML = w.top.map(t => `
+    <div class="flex items-center gap-2 text-xs hover:bg-night-700/30 rounded px-1 py-1 transition-colors">
+      <span class="text-slate-500 w-14 shrink-0">${timeAgo(t.block_time)}</span>
+      <span class="num font-bold ${W_LEVELS[t.level]?.[2] || 'text-slate-300'} shrink-0">${W_LEVELS[t.level]?.[0] || ''} ${usdFmt(t.amount_usd)}</span>
+      <span class="text-slate-500 shrink-0">${esc(t.symbol || '')}</span>
+      <span class="ml-auto truncate text-slate-400 font-mono" title="${esc(t.chain)}">${sideName(t.from_addr, t.from_label, 'from')} → ${sideName(t.to_addr, t.to_label, 'to')}</span>
+      ${t.watched ? '<span class="text-amber-300 shrink-0">⭐</span>' : ''}
+    </div>`).join('');
+  $('chainEmpty').classList.toggle('hidden', w.count24h > 0 || w.top.length > 0);
 
   showPage('detail');
 }

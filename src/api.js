@@ -14,11 +14,16 @@ const logger = require('./lib/logger');
 const PORT = Number(process.env.PORT) || 8399;
 const WEB_DIR = path.join(__dirname, '..', 'web');
 const BOT = `AND (COALESCE(cm.author_login,'') NOT LIKE '%bot%' AND COALESCE(cm.author_name,'') NOT LIKE '%bot%' AND COALESCE(cm.author_login,'') != 'web-flow')`;
+// KPI 口径治理：零地址参与（铸造/销毁）非市场行为；单笔 >$100 亿视为桥上假币×主网价类失真，均不计入统计
+const KPI_GUARD = `AND from_addr != '${'0'.repeat(42)}' AND to_addr != '${'0'.repeat(42)}' AND amount_usd < 1e10`;
 
 const json = (res, code, data) => {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
   res.end(JSON.stringify(data));
 };
+
+/** 服务端 USD 短格式（背离提示等文本用） */
+const usdFmtCn = n => Math.abs(n) >= 1e8 ? `$${(n / 1e8).toFixed(1)} 亿` : Math.abs(n) >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${(n / 1e3).toFixed(0)}K`;
 
 /** 每个活跃币种的聚合指标（核心查询；非协议代码仓库不计入活跃度） */
 function coinMetrics(where = '', params = []) {
@@ -157,7 +162,35 @@ const server = http.createServer(async (req, res) => {
         WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
         ORDER BY cm.committed_at DESC LIMIT 8`).all(id);
       const alerts = db.prepare(`SELECT rule, severity, detail, last_seen FROM alerts WHERE coin_id=? ORDER BY last_seen DESC`).all(id);
-      return json(res, 200, { coin, metrics, repos, trend, contributors, recent, alerts, prev30: metrics.prev30 });
+      // V2.1：详情页 On-chain 区块（口径同 /api/whales KPI：排除铸造/销毁与口径异常单）
+      const GUARD = KPI_GUARD.replaceAll('from_addr', 't.from_addr').replaceAll('to_addr', 't.to_addr');
+      const wc = db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(amount_usd),0) usd FROM transfers t WHERE t.coin_id=? AND t.block_time >= datetime('now','-1 day') ${GUARD}`).get(id);
+      const wIn = db.prepare(`
+        SELECT COALESCE(SUM(t.amount_usd),0) v FROM transfers t
+        JOIN address_labels al ON al.chain=t.chain AND al.address=t.to_addr AND al.type='exchange'
+        WHERE t.coin_id=? AND t.block_time >= datetime('now','-1 day') ${GUARD}`).get(id);
+      const wOut = db.prepare(`
+        SELECT COALESCE(SUM(t.amount_usd),0) v FROM transfers t
+        JOIN address_labels al ON al.chain=t.chain AND al.address=t.from_addr AND al.type='exchange'
+        WHERE t.coin_id=? AND t.block_time >= datetime('now','-1 day') ${GUARD}`).get(id);
+      const wTop = db.prepare(`
+        SELECT t.block_time, t.amount_usd, t.symbol, t.level, t.chain, t.from_addr, t.to_addr,
+               lf.label AS from_label, lt.label AS to_label,
+               EXISTS (SELECT 1 FROM watch_wallets w WHERE w.chain=t.chain AND w.address IN (t.from_addr, t.to_addr)) AS watched
+        FROM transfers t
+        LEFT JOIN address_labels lf ON lf.chain=t.chain AND lf.address=t.from_addr
+        LEFT JOIN address_labels lt ON lt.chain=t.chain AND lt.address=t.to_addr
+        WHERE t.coin_id=? ORDER BY t.block_time DESC LIMIT 5`).all(id);
+      // 「代码 × 资金」背离雏形：开发趋势（30D 环比，同 F-007 口径）× 交易所净流向（24h，±$50 万阈值）
+      let divergence = null;
+      const netEx = wIn.v - wOut.v;
+      const devDown = metrics.prev30 >= 10 && metrics.c30 < metrics.prev30 * 0.5;
+      const devUp = metrics.prev30 >= 10 && metrics.c30 > metrics.prev30 * 2;
+      if (devUp && netEx > 5e5) divergence = `开发升温（30D 环比 +${Math.round((metrics.c30 / metrics.prev30 - 1) * 100)}%）× 大额资金净流入交易所 ${usdFmtCn(netEx)}（潜在抛压）`;
+      else if (devDown && netEx < -5e5) divergence = `开发降温（30D 环比 -${Math.round((1 - metrics.c30 / metrics.prev30) * 100)}%）× 大额资金净提币离所 ${usdFmtCn(-netEx)}`;
+      return json(res, 200, { coin, metrics, repos, trend, contributors, recent, alerts, prev30: metrics.prev30,
+        whales: { count24h: wc.n, usd24h: wc.usd, inflowEx24h: wIn.v, outflowEx24h: wOut.v, top: wTop },
+        divergence });
     }
 
     if (url.pathname === '/api/events') {
@@ -209,19 +242,19 @@ const server = http.createServer(async (req, res) => {
         LEFT JOIN coins co ON co.id=t.coin_id
         WHERE 1=1 ${where}
         ORDER BY t.block_time DESC, t.amount_usd DESC LIMIT ?`).all(...params, limit);
-      // KPI 固定 24h 口径（不随筛选联动，保证卡片数值稳定可比）；交易所流向按标签 type='exchange'
+      // KPI 固定 24h 口径（不随筛选联动，保证卡片数值稳定可比）；交易所流向按标签 type='exchange'；排除铸造/销毁与口径异常单
       const k24 = db.prepare(`
         SELECT COUNT(*) count, COALESCE(SUM(amount_usd),0) usd, COALESCE(MAX(amount_usd),0) max
-        FROM transfers WHERE block_time >= datetime('now','-1 day')`).get();
-      const chains = db.prepare(`SELECT COUNT(DISTINCT chain) n FROM transfers WHERE block_time >= datetime('now','-1 day')`).get().n;
+        FROM transfers WHERE block_time >= datetime('now','-1 day') ${KPI_GUARD}`).get();
+      const chains = db.prepare(`SELECT COUNT(DISTINCT chain) n FROM transfers WHERE block_time >= datetime('now','-1 day') ${KPI_GUARD}`).get().n;
       const inflow = db.prepare(`
         SELECT COALESCE(SUM(t.amount_usd),0) v, COUNT(*) n FROM transfers t
         JOIN address_labels al ON al.chain=t.chain AND al.address=t.to_addr AND al.type='exchange'
-        WHERE t.block_time >= datetime('now','-1 day')`).get();
+        WHERE t.block_time >= datetime('now','-1 day') ${KPI_GUARD.replaceAll('from_addr', 't.from_addr').replaceAll('to_addr', 't.to_addr')}`).get();
       const outflow = db.prepare(`
         SELECT COALESCE(SUM(t.amount_usd),0) v, COUNT(*) n FROM transfers t
         JOIN address_labels al ON al.chain=t.chain AND al.address=t.from_addr AND al.type='exchange'
-        WHERE t.block_time >= datetime('now','-1 day')`).get();
+        WHERE t.block_time >= datetime('now','-1 day') ${KPI_GUARD.replaceAll('from_addr', 't.from_addr').replaceAll('to_addr', 't.to_addr')}`).get();
       return json(res, 200, {
         kpi: { count24h: k24.count, usd24h: k24.usd, max24h: k24.max, chains,
                inflowEx24h: inflow.v, inflowExCount: inflow.n, outflowEx24h: outflow.v, outflowExCount: outflow.n },
