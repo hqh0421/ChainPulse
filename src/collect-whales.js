@@ -19,6 +19,7 @@ const limit = Number(args[args.indexOf('--limit') + 1]) || Infinity;
 const WHALE_MIN_USD = Number(process.env.WHALE_MIN_USD) || 100000;
 const WHALE_MAX_PAGES = Number(process.env.WHALE_MAX_PAGES) || 3;
 const RPC_FALLBACK = process.env.WHALES_RPC_FALLBACK !== '0';   // 默认开
+const WHALES_FORCE_RPC = process.env.WHALES_FORCE_RPC === '1';  // 纯 RPC 模式：Etherscan 被墙/无 key 的部署（如国内 VPS）全走公共 RPC
 const WINDOW_H = 24;                                             // 首轮回溯窗口（小时）
 const BLOCK_S = { ethereum: 12, bsc: 3, polygon: 2, arbitrum: 0.25, base: 2 };  // 出块秒数（游标初始化用）
 const RPC_SPAN0 = 2000;                                          // getLogs 初始区块区间
@@ -182,10 +183,10 @@ async function main() {
   }
   logger.info('whales', `大额采集开始：${pairs.length} 对 (链,合约)，阈值 ${usdShort(WHALE_MIN_USD)}，翻页上限 ${WHALE_MAX_PAGES}，RPC 兜底 ${RPC_FALLBACK ? '开' : '关'}${noPrice ? `（${noPrice} 对缺价格本轮跳过）` : ''}`);
 
-  // 每链最新区块（Etherscan 优先，失败落 RPC；避免逐对多耗额度）
+  // 每链最新区块（Etherscan 优先，失败落 RPC；纯 RPC 模式直接走公共节点）
   const latestByChain = {};
   for (const chain of [...new Set(pairs.map(p => p.chain))]) {
-    let n = await es.latestBlock(chain);
+    let n = WHALES_FORCE_RPC ? null : await es.latestBlock(chain);
     if (!n) n = await rpc.ethBlockNumber(chain);
     latestByChain[chain] = n;
     logger.info('whales', `${CHAIN_LABEL[chain]} 最新区块：${n ?? '获取失败'}`);
@@ -197,8 +198,8 @@ async function main() {
     if (!latest) continue;
     let cur = getCursorRow.get(pair.chain, pair.contract);
     if (!cur) { insCursor.run(pair.chain, pair.contract, now()); cur = getCursorRow.get(pair.chain, pair.contract); }
-    // 选源：免费档不支持的链（永久性）或连续失败 ≥2 轮 → 公共 RPC 兜底
-    const useRpc = RPC_FALLBACK && (cur.fail_count >= 2 || UNSUP_RE.test(cur.last_err || ''));
+    // 选源：纯 RPC 模式；或免费档不支持的链（永久性）/连续失败 ≥2 轮 → 公共 RPC 兜底
+    const useRpc = WHALES_FORCE_RPC || (RPC_FALLBACK && (cur.fail_count >= 2 || UNSUP_RE.test(cur.last_err || '')));
 
     const from = cur.cursor_block ?? Math.max(1, latest - Math.floor(WINDOW_H * 3600 / (BLOCK_S[pair.chain] || 12)));
     // 追新跳跃：游标落后超过 3 倍单轮消化能力时直接跳到"最新 - 单轮能力"处，
