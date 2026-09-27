@@ -106,7 +106,7 @@ tailwind.config = {
       <a href="#" data-page="whales" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-night-700 hover:text-slate-100 transition-colors">
         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>
         大额交易
-        <span class="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-pulse-500/10 text-pulse-300 border border-pulse-500/20">V2</span>
+        <span class="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">NEW</span>
       </a>
       <a href="#" data-page="alerts" class="nav-item relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-night-700 hover:text-slate-100 transition-colors">
         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
@@ -142,7 +142,7 @@ tailwind.config = {
         <span id="schedDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
         <span id="schedStatus">调度引擎 · 等待状态</span>
       </div>
-      <div>V1 · Crypto Code Radar</div>
+      <div>V1 代码雷达 · V2 链上大额</div>
     </div>
   </aside>
 
@@ -375,10 +375,10 @@ tailwind.config = {
             <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-5">
               <div class="flex items-center gap-2 mb-3">
                 <h2 class="font-semibold text-slate-300">On-chain 链上脉搏</h2>
-                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-pulse-500/10 text-pulse-300 border border-pulse-500/20">第二步</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">大额转账已上线</span>
               </div>
-              <p class="text-xs text-slate-500 leading-relaxed mb-4">大额转账、鲸鱼钱包流向、交易所流入流出与 Smart Money 信号将在此展示，并与开发活跃度交叉验证。</p>
-              <button data-page="whales" class="nav-item w-full py-2 text-xs font-medium text-pulse-300 bg-pulse-500/10 border border-pulse-500/20 rounded-lg hover:bg-pulse-500/20 transition-colors">预览大额交易页 →</button>
+              <p class="text-xs text-slate-500 leading-relaxed mb-4">该币种的链上大额转账已可在「大额交易」页查看；鲸鱼钱包流向、交易所流入流出标注与「代码 × 资金」背离信号将在后续版本加入。</p>
+              <button data-page="whales" class="nav-item w-full py-2 text-xs font-medium text-pulse-300 bg-pulse-500/10 border border-pulse-500/20 rounded-lg hover:bg-pulse-500/20 transition-colors">查看大额交易页 →</button>
             </div>
             <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-5">
               <div class="flex items-center gap-2 mb-2">
@@ -391,23 +391,80 @@ tailwind.config = {
         </div>
       </section>
 
-      <!-- ============ 页面：大额交易（第二步占位） ============ -->
+      <!-- ============ 页面：大额交易（V2） ============ -->
       <section id="page-whales" class="page hidden animate-fade-in">
-        <div class="mb-6">
-          <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3 mb-6">
+          <div>
             <h1 class="text-2xl font-bold text-slate-50">大额交易监控</h1>
-            <span class="text-[11px] font-semibold px-2 py-1 rounded-md bg-pulse-500/10 text-pulse-300 border border-pulse-500/20">第二步（V2）</span>
+            <p class="text-sm text-slate-500 mt-0.5">市值 Top 300 币种 · 5 条 EVM 链 ERC-20 大额转账 · 按 USD 价值分级 · 随 12h 调度更新</p>
           </div>
-          <p class="text-sm text-slate-500 mt-0.5">按总路线，本模块在第一步代码雷达稳定后接入</p>
+          <span class="ml-auto text-[11px] px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">实时数据</span>
         </div>
 
-        <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-10 text-center">
-          <div class="text-5xl mb-4">🐋</div>
-          <h2 class="text-lg font-semibold text-slate-200 mb-2">链上大额转账监控 · 待接入</h2>
-          <p class="text-sm text-slate-500 max-w-lg mx-auto leading-relaxed">
-            第二步将按 PRD F-008 实现：白名单地址起步（项目合约 + 鲸鱼地址）、单笔阈值触发、
-            过滤交易所内部互转与机器人小额刷单，支持 ≥$1M / ≥$10M / ≥$50M 阈值筛选与交易所流入流出标注。
-          </p>
+        <!-- KPI 卡（固定 24h 口径） -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">24h 大额笔数</div>
+            <div class="num text-3xl font-bold text-slate-50" id="whaleCount">–</div>
+            <div class="text-xs text-slate-500 mt-2">≥ $100K 入库口径</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">24h USD 总额</div>
+            <div class="num text-3xl font-bold text-slate-50" id="whaleUsd">–</div>
+            <div class="text-xs text-slate-500 mt-2">采集时点近似价折算</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">24h 最大单笔</div>
+            <div class="num text-3xl font-bold text-slate-50" id="whaleMax">–</div>
+            <div class="text-xs text-slate-500 mt-2">单笔 USD 价值</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">覆盖链数（24h）</div>
+            <div class="num text-3xl font-bold text-slate-50" id="whaleChains">–</div>
+            <div class="text-xs text-slate-500 mt-2">Ethereum · BSC · Arbitrum · Base · Polygon</div>
+          </div>
+        </div>
+
+        <!-- 筛选：级别 / 链 / 时间窗 / 搜索 -->
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <div id="whaleLevelFilter" class="flex flex-wrap gap-1.5"></div>
+          <select id="whaleChain" class="bg-night-700/60 border border-night-600 rounded-lg text-xs px-2.5 py-2 text-slate-300 focus:outline-none focus:ring-2 focus:ring-pulse-500/30">
+            <option value="">全部链</option>
+            <option value="ethereum">Ethereum</option>
+            <option value="bsc">BSC</option>
+            <option value="arbitrum">Arbitrum</option>
+            <option value="base">Base</option>
+            <option value="polygon">Polygon</option>
+          </select>
+          <div id="whaleTimeFilter" class="flex gap-1.5"></div>
+          <div class="relative ml-auto w-full sm:w-56">
+            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+            <input id="whaleSearch" placeholder="搜索代币 / 地址…" class="w-full bg-night-700/60 border border-night-600 rounded-lg pl-9 pr-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-pulse-500/30 focus:border-pulse-500/50">
+          </div>
+        </div>
+
+        <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-night-600">
+                  <th class="px-5 py-3 font-medium">时间</th>
+                  <th class="px-3 py-3 font-medium">链</th>
+                  <th class="px-3 py-3 font-medium">代币</th>
+                  <th class="px-3 py-3 font-medium text-right">USD 价值</th>
+                  <th class="px-3 py-3 font-medium text-right">数量</th>
+                  <th class="px-3 py-3 font-medium">From → To</th>
+                  <th class="px-5 py-3 font-medium text-right">TX</th>
+                </tr>
+              </thead>
+              <tbody id="whalesBody" class="divide-y divide-night-600/60"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="whalesEmpty" class="hidden text-center py-16 text-slate-500">
+          <div class="text-4xl mb-3">🐋</div>
+          <p>暂无大额转账数据</p>
+          <p class="text-xs mt-1">数据将在下一个采集周期（12h）后可用 · 需在 .env 配置 <code class="text-pulse-300">ETHERSCAN_API_KEYS</code>（<a href="https://etherscan.io/apis" target="_blank" rel="noopener" class="text-pulse-300 hover:text-pulse-200">免费申请</a>）</p>
         </div>
       </section>
 
@@ -431,8 +488,8 @@ tailwind.config = {
 
       <!-- 免责声明 -->
       <footer class="mt-10 pt-5 border-t border-night-600 text-[11px] text-slate-600 leading-relaxed">
-        ChainPulse 链脉 · V1 Crypto Code Radar。数据范围：市值 Top 300 币种（CoinGecko 榜单每日同步），开发数据来源于 GitHub 公开信息。
-        跌出榜单的币种归档停采、默认隐藏。所有数据仅供研究参考，不构成任何投资建议。
+        ChainPulse 链脉 · V1 Crypto Code Radar + V2 链上大额。数据范围：市值 Top 300 币种（CoinGecko 榜单每日同步），开发数据来源于 GitHub 公开信息，
+        链上大额转账来源于 Etherscan V2 / 公共 RPC（USD 为采集时点近似价，仅供量级参考）。跌出榜单的币种归档停采、默认隐藏。所有数据仅供研究参考，不构成任何投资建议。
       </footer>
     </main>
   </div>
@@ -506,7 +563,7 @@ function renderLeaderboard(rows){
 }
 function renderFeed(list){
   $('feedList').innerHTML = list.map(f => {
-    const ic = { commit:['#','bg-pulse-500/15 text-pulse-300'], release:['◈','bg-amber-500/15 text-amber-300'] }[f.type] || ['·','bg-slate-500/15 text-slate-400'];
+    const ic = { commit:['#','bg-pulse-500/15 text-pulse-300'], release:['◈','bg-amber-500/15 text-amber-300'], whale:['🐋','bg-cyan-500/15 text-cyan-300'] }[f.type] || ['·','bg-slate-500/15 text-slate-400'];
     return `<div class="px-5 py-3.5 flex gap-3 hover:bg-night-700/30 transition-colors">
       <div class="w-6 h-6 rounded-md ${ic[1]} flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">${ic[0]}</div>
       <div class="min-w-0">
@@ -671,6 +728,76 @@ function renderAlertRules(){
     </div>`).join('');
 }
 
+/* ================= 大额交易（V2） ================= */
+// 本页所有动态插值一律经 esc() 转义后输出（doc 03 §4.7 约定）
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W_LEVELS = { 1:['🟢','≥ $100K','text-emerald-400'], 2:['🟡','≥ $1M','text-amber-300'], 3:['🟠','≥ $10M','text-orange-400'], 4:['🔴','≥ $100M','text-rose-400'] };
+const W_CHAIN_LABEL = { ethereum:'Ethereum', bsc:'BSC', arbitrum:'Arbitrum', base:'Base', polygon:'Polygon' };
+const W_EXPLORER = { ethereum:'https://etherscan.io/tx/', bsc:'https://bscscan.com/tx/', arbitrum:'https://arbiscan.io/tx/', base:'https://basescan.org/tx/', polygon:'https://polygonscan.com/tx/' };
+let wLevel = 0, wChain = '', wHours = 24, wKw = '';
+const usdFmt = n => !n ? '$0' : n >= 1e9 ? '$' + (n/1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n/1e6).toFixed(2) + 'M' : n >= 1e3 ? '$' + (n/1e3).toFixed(1) + 'K' : '$' + n.toFixed(0);
+const amtFmt = n => n == null ? '—' : Math.abs(n) >= 1e9 ? (n/1e9).toFixed(2)+'B' : Math.abs(n) >= 1e6 ? (n/1e6).toFixed(2)+'M' : Math.abs(n) >= 1e3 ? (n/1e3).toFixed(1)+'K' : n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const shortAddr = a => a && a.length > 16 ? a.slice(0, 8) + '…' + a.slice(-6) : (a || '—');
+function copyAddr(a){ if (!a) return; (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).then(() => toast('地址已复制：' + shortAddr(a))).catch(() => toast('复制失败')); }
+
+function renderWhaleFilters(){
+  const lvBtn = (val, label, dot) => `
+    <button onclick="setWhaleLevel(${val})" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${wLevel===val?'bg-pulse-400 text-ink border-pulse-400':'bg-night-700/60 text-slate-300 border-night-600 hover:border-slate-500'}">${dot ? label + ' ' + dot : label}</button>`;
+  $('whaleLevelFilter').innerHTML = lvBtn(0, '全部级别') + [1,2,3,4].map(l => lvBtn(l, W_LEVELS[l][0], W_LEVELS[l][1])).join('');
+  $('whaleTimeFilter').innerHTML = [[24,'24h'],[72,'3 天'],[168,'7 天']].map(([h, t]) =>
+    `<button onclick="setWhaleHours(${h})" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${wHours===h?'bg-pulse-400 text-ink border-pulse-400':'bg-night-700/60 text-slate-300 border-night-600 hover:border-slate-500'}">${t}</button>`).join('');
+}
+function setWhaleLevel(l){ wLevel = l; renderWhaleFilters(); loadWhales().catch(console.error); }
+function setWhaleHours(h){ wHours = h; renderWhaleFilters(); loadWhales().catch(console.error); }
+async function loadWhales(){
+  const p = new URLSearchParams({ hours: String(wHours), limit: '100' });
+  if (wLevel) p.set('level', String(wLevel));
+  if (wChain) p.set('chain', wChain);
+  const data = await api('/api/whales?' + p);
+  const { kpi, items } = data;
+  $('whaleCount').textContent = fmt(kpi.count24h);
+  $('whaleUsd').textContent = usdFmt(kpi.usd24h);
+  $('whaleMax').textContent = usdFmt(kpi.max24h);
+  $('whaleChains').textContent = kpi.chains;
+  let rows = items;
+  if (wKw) {
+    const k = wKw.toLowerCase();
+    rows = items.filter(t => (t.coin_name||'').toLowerCase().includes(k) || (t.coin_symbol||'').toLowerCase().includes(k)
+      || (t.symbol||'').toLowerCase().includes(k) || (t.from_addr||'').toLowerCase().includes(k) || (t.to_addr||'').toLowerCase().includes(k));
+  }
+  $('whalesEmpty').classList.toggle('hidden', rows.length > 0);
+  $('whalesBody').innerHTML = rows.map(t => {
+    const lv = W_LEVELS[t.level] || W_LEVELS[1];
+    const ex = W_EXPLORER[t.chain] || W_EXPLORER.ethereum;
+    const tokenCell = t.coin_id
+      ? `<button class="flex items-center gap-2 hover:opacity-80" onclick="openDetail(${t.coin_id})" title="查看项目详情">
+          <div class="w-6 h-6 rounded-md bg-night-600 flex items-center justify-center text-[10px] font-bold text-slate-300">${esc((t.coin_symbol || t.symbol || '?')[0])}</div>
+          <span class="font-medium text-slate-100">${esc(t.coin_name || t.symbol || '未知代币')}</span>
+          ${t.coin_rank ? `<span class="text-[10px] text-slate-500">#${t.coin_rank}</span>` : ''}
+        </button>`
+      : `<div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-night-600 flex items-center justify-center text-[10px] font-bold text-slate-300">${esc((t.symbol || '?')[0])}</div>
+          <span class="text-slate-300">${esc(t.symbol || '未知代币')}</span>
+        </div>`;
+    return `<tr class="hover:bg-night-700/40 transition-colors">
+      <td class="px-5 py-3.5 text-xs text-slate-400 whitespace-nowrap" title="${esc(t.block_time)}">${timeAgo(t.block_time)}</td>
+      <td class="px-3 py-3.5 text-xs text-slate-300 whitespace-nowrap">${W_CHAIN_LABEL[t.chain] ? chainDot(W_CHAIN_LABEL[t.chain]) : ''}${W_CHAIN_LABEL[t.chain] || esc(t.chain)}</td>
+      <td class="px-3 py-3.5">${tokenCell}</td>
+      <td class="px-3 py-3.5 text-right whitespace-nowrap"><span class="num font-bold ${lv[2]}" title="L${t.level} ${lv[1]}">${lv[0]} ${usdFmt(t.amount_usd)}</span></td>
+      <td class="px-3 py-3.5 text-right num text-slate-300 whitespace-nowrap">${amtFmt(t.amount)} <span class="text-xs text-slate-500">${esc(t.coin_symbol || t.symbol || '')}</span></td>
+      <td class="px-3 py-3.5 font-mono text-xs text-slate-400 whitespace-nowrap">
+        <button onclick="copyAddr('${esc(t.from_addr)}')" title="${esc(t.from_addr)} · 点击复制" class="hover:text-pulse-300 transition-colors">${shortAddr(t.from_addr)}</button>
+        <span class="text-slate-600 mx-1">→</span>
+        <button onclick="copyAddr('${esc(t.to_addr)}')" title="${esc(t.to_addr)} · 点击复制" class="hover:text-pulse-300 transition-colors">${shortAddr(t.to_addr)}</button>
+      </td>
+      <td class="px-5 py-3.5 text-right whitespace-nowrap">
+        <a href="${ex}${esc(t.tx_hash)}" target="_blank" rel="noopener" class="text-xs text-pulse-300 hover:text-pulse-200">查看 ↗</a>
+        ${t.source === 'rpc' ? '<span class="ml-1.5 text-[10px] text-slate-600" title="来源：公共 RPC 兜底">R</span>' : ''}
+      </td>
+    </tr>`;
+  }).join('') || '';
+}
+
 /* ================= 路由 ================= */
 function showPage(id){
   document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
@@ -719,11 +846,13 @@ async function loadAlertsPage(){
   $('alertCount').textContent = alerts.length;
   renderAlertCards(alerts, false);
 }
+async function loadWhalesPage(){ try { await loadWhales(); } catch (e) { console.error(e); } }
 async function refresh(){
   try {
     await loadDashboard();
     await loadCoins();
     await loadAlertsPage();
+    await loadWhalesPage();
     const mapped = await api('/api/coins?archived=1');
     $('mappedCount').textContent = mapped.filter(r => r.repo_count > 0).length;
     if (currentCoinId != null) openDetail(currentCoinId).catch(() => {});
@@ -745,9 +874,12 @@ async function refresh(){
 }
 renderChainFilter();
 renderAlertRules();
+renderWhaleFilters();
 showPage('dashboard');
 refresh();
 setInterval(() => refresh(), 5 * 60 * 1000);
+$('whaleSearch').addEventListener('input', e => { wKw = e.target.value.trim().toLowerCase(); loadWhales().catch(console.error); });
+$('whaleChain').addEventListener('change', e => { wChain = e.target.value; loadWhales().catch(console.error); });
 
 /* ================= 雷达页两栏：拖拽调宽 + 采集面板折叠 ================= */
 const dashGrid = $('dashGrid'), dragSep = $('dragSep');

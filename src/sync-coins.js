@@ -28,14 +28,15 @@ async function main() {
 
   const now = new Date().toISOString();
   const upsert = db.prepare(`
-    INSERT INTO coins (cg_id, rank, name, symbol, updated_at) VALUES (?, ?, ?, ?, ?)
+    INSERT INTO coins (cg_id, rank, name, symbol, price_usd, updated_at) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(cg_id) DO UPDATE SET rank = excluded.rank, name = excluded.name,
-      symbol = excluded.symbol, updated_at = excluded.updated_at
+      symbol = excluded.symbol, price_usd = excluded.price_usd, updated_at = excluded.updated_at
   `);
   let n = 0;
   for (const c of coins) {
     if (!c.id || c.market_cap_rank == null) continue;
-    upsert.run(c.id, c.market_cap_rank, c.name, (c.symbol || '').toUpperCase(), now);
+    // price_usd：榜单接口自带现价（零额外调用），供大额转账 USD 折算（V2）
+    upsert.run(c.id, c.market_cap_rank, c.name, (c.symbol || '').toUpperCase(), c.current_price ?? null, now);
     n++;
   }
 

@@ -1,0 +1,13 @@
+{
+  "_说明": "CoinGecko platforms 数据缺失的手工补丁（如 tether 已不再列出 BSC/Polygon/Arbitrum/Base 平台，bsc-usd 条目已下架）。每轮 sync-contracts 合并入库，UNIQUE(chain,contract) 与 CoinGecko 来源共存。所有地址均经链上 symbol()/decimals() 验证（2026-09-26）。",
+  "tether": {
+    "bsc": "0x55d398326f99059ff775485246999027b3197955",
+    "polygon": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
+    "arbitrum": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+    "base": "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2"
+  },
+  "usd-coin": {
+    "bsc": "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+    "polygon": ["0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", "0x2791bca1f2de4661ed88a30c99a7a9449aa84174"]
+  }
+}

@@ -41,11 +41,12 @@ function runStep(script, args, timeoutMs) {
   });
 }
 
-/** 清理滚动窗口外的旧数据（commits 保留 60 天供环比预警；events 保留 90 天） */
+/** 清理滚动窗口外的旧数据（commits 保留 60 天供环比预警；events 保留 90 天；transfers 保留 90 天） */
 function cleanup() {
   const c = db.prepare(`DELETE FROM commits WHERE committed_at < datetime('now','-60 days')`).run();
   const e = db.prepare(`DELETE FROM events WHERE occurred_at < datetime('now','-90 days')`).run();
-  log(`清理完成：60 天前 commits ${c.changes} 条、90 天前 events ${e.changes} 条`);
+  const t = db.prepare(`DELETE FROM transfers WHERE block_time < datetime('now','-90 days')`).run();
+  log(`清理完成：60 天前 commits ${c.changes} 条、90 天前 events ${e.changes} 条、90 天前 transfers ${t.changes} 条`);
 }
 
 /** 执行一轮完整周期：榜单同步 → 仓库映射 → 增量采集 → 数据清理 */
@@ -57,10 +58,14 @@ async function runCycle(trigger = '定时') {
   const steps = [];
   const stepDefs = [
     ['sync-coins.js', [], 10 * 60 * 1000, '榜单同步（CoinGecko）'],
+    // V2 合约映射：默认增量（只补缺失币种），首轮全量约 11 分钟（demo key 30 次/分限速）
+    ['sync-contracts.js', [], 45 * 60 * 1000, '合约映射（5 链三元组）'],
     // 映射优先级（用户定调）：官网爬取为主（项目方自指、不耗 CoinGecko 额度），CoinGecko links 兜底
     ['discover-web.js', ['--limit', '300'], 45 * 60 * 1000, '官网映射发现（主链路）'],
     ['map-repos.js', ['--all'], 45 * 60 * 1000, 'CoinGecko 映射兜底'],
     ['collect.js', ['--limit', '300'], 60 * 60 * 1000, '增量采集（GitHub）'],
+    // V2 链上大额：脚本内自判开关与 key（未配置 ETHERSCAN_API_KEYS 时记日志跳过，不报错）
+    ['collect-whales.js', ['--limit', '300'], 60 * 60 * 1000, '大额转账采集（Etherscan）'],
   ];
   try {
     for (const [script, args, timeout, label] of stepDefs) {

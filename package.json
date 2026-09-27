@@ -8,6 +8,8 @@
     "sync-coins": "chcp 65001 >nul & node src/sync-coins.js",
     "map-repos": "chcp 65001 >nul & node src/map-repos.js",
     "collect": "chcp 65001 >nul & node src/collect.js",
+    "collect-whales": "chcp 65001 >nul & node src/collect-whales.js",
+    "sync-contracts": "chcp 65001 >nul & node src/sync-contracts.js",
     "dev": "chcp 65001 >nul & node src/api.js",
     "discover": "chcp 65001 >nul & node src/discover-web.js"
   },

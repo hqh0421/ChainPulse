@@ -177,6 +177,45 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, rows);
     }
 
+    // ---------- V2 大额转账 ----------
+    if (url.pathname === '/api/whales') {
+      const chain = url.searchParams.get('chain') || '';
+      const coinId = Number(url.searchParams.get('coin_id')) || 0;
+      const level = Number(url.searchParams.get('level')) || 0;
+      const hours = Number(url.searchParams.get('hours')) || 24;
+      const minUsd = Number(url.searchParams.get('min_usd')) || 0;
+      const limit = Math.min(Number(url.searchParams.get('limit')) || 50, 200);
+      const conds = [`t.block_time >= datetime('now', '-${Math.min(Math.max(hours, 1), 720)} hours')`], params = [];
+      if (chain) { conds.push('t.chain=?'); params.push(chain); }
+      if (coinId) { conds.push('t.coin_id=?'); params.push(coinId); }
+      if (level >= 1 && level <= 4) { conds.push('t.level=?'); params.push(level); }
+      if (minUsd > 0) { conds.push('t.amount_usd >= ?'); params.push(minUsd); }
+      const where = 'AND ' + conds.join(' AND ');
+      const items = db.prepare(`
+        SELECT t.id, t.coin_id, t.chain, t.tx_hash, t.block_number, t.block_time, t.contract, t.symbol,
+               t.from_addr, t.to_addr, t.amount, t.amount_usd, t.level, t.source,
+               co.name AS coin_name, co.symbol AS coin_symbol, co.rank AS coin_rank
+        FROM transfers t LEFT JOIN coins co ON co.id=t.coin_id
+        WHERE 1=1 ${where}
+        ORDER BY t.block_time DESC, t.amount_usd DESC LIMIT ?`).all(...params, limit);
+      // KPI 固定 24h 口径（不随筛选联动，保证卡片数值稳定可比）
+      const k24 = db.prepare(`
+        SELECT COUNT(*) count, COALESCE(SUM(amount_usd),0) usd, COALESCE(MAX(amount_usd),0) max
+        FROM transfers WHERE block_time >= datetime('now','-1 day')`).get();
+      const chains = db.prepare(`SELECT COUNT(DISTINCT chain) n FROM transfers WHERE block_time >= datetime('now','-1 day')`).get().n;
+      return json(res, 200, {
+        kpi: { count24h: k24.count, usd24h: k24.usd, max24h: k24.max, chains },
+        items,
+      });
+    }
+
+    // 大额页筛选下拉：有数据的链 + 覆盖币种数
+    if (url.pathname === '/api/whales/meta') {
+      const chains = db.prepare(`SELECT chain, COUNT(*) n FROM transfers GROUP BY chain ORDER BY n DESC`).all();
+      const levels = db.prepare(`SELECT level, COUNT(*) n FROM transfers GROUP BY level`).all();
+      return json(res, 200, { chains, levels });
+    }
+
     // ---------- 调度引擎状态 ----------
     if (url.pathname === '/api/scheduler') {
       return json(res, 200, {
@@ -205,7 +244,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
+  const es = require('./lib/etherscan');
   console.log(`ChainPulse API → http://localhost:${PORT}`);
-  console.log(`配置摘要 → token 池: ${gh.TOKEN_COUNT} 个 | 代理: ${process.env.HTTPS_PROXY || '直连'} | CoinGecko key: ${process.env.X_CG_DEMO_API_KEY ? '已配置' : '未配置'} | 调度间隔: ${scheduler.INTERVAL_H}h`);
+  console.log(`配置摘要 → token 池: ${gh.TOKEN_COUNT} 个 | 代理: ${process.env.HTTPS_PROXY || '直连'} | CoinGecko key: ${process.env.X_CG_DEMO_API_KEY ? '已配置' : '未配置'} | Etherscan key: ${es.KEY_COUNT} 个 | 调度间隔: ${scheduler.INTERVAL_H}h`);
   scheduler.start();
 });

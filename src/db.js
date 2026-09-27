@@ -9,6 +9,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const db = new DatabaseSync(path.join(DATA_DIR, 'chainpulse.db'));
 db.exec('PRAGMA journal_mode = WAL;');
+db.exec('PRAGMA busy_timeout = 15000;');   // 写入撞车（如手动跑脚本遇调度周期在写）时等待而非报错
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS coins (
@@ -74,6 +75,63 @@ CREATE TABLE IF NOT EXISTS alerts (
   last_seen TEXT NOT NULL,
   UNIQUE(coin_id, rule)                -- 同币同规则只保留一条，重复命中刷新 last_seen
 );
+
+-- V2 链上大额：Token+Chain+Contract 三元组（CoinGecko platforms 驱动，随榜单周期刷新）
+CREATE TABLE IF NOT EXISTS token_contracts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  coin_id INTEGER NOT NULL REFERENCES coins(id),
+  chain TEXT NOT NULL,                 -- ethereum | bsc | arbitrum | base | polygon
+  contract TEXT NOT NULL,              -- 合约地址（小写）
+  decimals INTEGER,
+  UNIQUE(chain, contract)
+);
+CREATE INDEX IF NOT EXISTS idx_token_contracts_coin ON token_contracts(coin_id);
+
+-- 大额转账（USD 阈值过滤后入库；级别 1=🟢$100K 2=🟡$1M 3=🟠$10M 4=🔴$100M）
+CREATE TABLE IF NOT EXISTS transfers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  coin_id INTEGER,
+  chain TEXT NOT NULL,
+  tx_hash TEXT NOT NULL,
+  block_number INTEGER,
+  block_time TEXT NOT NULL,            -- ISO（UTC）
+  contract TEXT NOT NULL,
+  symbol TEXT,
+  from_addr TEXT NOT NULL,
+  to_addr TEXT NOT NULL,
+  amount REAL,                         -- 已除 decimals
+  amount_usd REAL NOT NULL,            -- 采集时点近似价折算
+  level INTEGER NOT NULL,              -- 1..4
+  source TEXT NOT NULL DEFAULT 'etherscan',  -- 数据来源：etherscan | rpc
+  created_at TEXT NOT NULL,
+  UNIQUE(chain, tx_hash, contract, from_addr, to_addr, amount)
+);
+CREATE INDEX IF NOT EXISTS idx_transfers_time ON transfers(block_time DESC);
+CREATE INDEX IF NOT EXISTS idx_transfers_coin ON transfers(coin_id, block_time DESC);
+
+-- V2.1 预留：地址标签（交易所/金库等实体标注，本期仅建表）
+CREATE TABLE IF NOT EXISTS address_labels (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chain TEXT NOT NULL,
+  address TEXT NOT NULL,
+  label TEXT NOT NULL,                 -- 如 Binance / Foundation / Treasury
+  entity TEXT,
+  source TEXT,
+  UNIQUE(chain, address)
+);
+
+-- 大额采集增量游标（每 链+合约 一条；fail_count ≥2 且开启兜底时该对切 RPC）
+CREATE TABLE IF NOT EXISTS whale_cursors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chain TEXT NOT NULL,
+  contract TEXT NOT NULL,
+  cursor_block INTEGER,                -- 已处理到的区块（含）
+  cursor_time TEXT,
+  fail_count INTEGER NOT NULL DEFAULT 0,
+  source TEXT,                         -- 上一轮成功使用的来源
+  updated_at TEXT,
+  UNIQUE(chain, contract)
+);
 `);
 
 // 轻量迁移：旧库补列
@@ -81,5 +139,6 @@ try { db.exec('ALTER TABLE repos ADD COLUMN non_protocol INTEGER NOT NULL DEFAUL
 try { db.exec('ALTER TABLE repos ADD COLUMN releases_30d INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
 try { db.exec('ALTER TABLE repos ADD COLUMN description TEXT'); } catch (e) {}
 try { db.exec('ALTER TABLE repos ADD COLUMN readme_intro TEXT'); } catch (e) {}
+try { db.exec('ALTER TABLE coins ADD COLUMN price_usd REAL'); } catch (e) {}  // V2：榜单同步时刷新，大额 USD 折算用
 
 module.exports = db;
