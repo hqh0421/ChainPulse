@@ -184,29 +184,62 @@ const server = http.createServer(async (req, res) => {
       const level = Number(url.searchParams.get('level')) || 0;
       const hours = Number(url.searchParams.get('hours')) || 24;
       const minUsd = Number(url.searchParams.get('min_usd')) || 0;
+      const watch = url.searchParams.get('watch') === '1';
       const limit = Math.min(Number(url.searchParams.get('limit')) || 50, 200);
       const conds = [`t.block_time >= datetime('now', '-${Math.min(Math.max(hours, 1), 720)} hours')`], params = [];
       if (chain) { conds.push('t.chain=?'); params.push(chain); }
       if (coinId) { conds.push('t.coin_id=?'); params.push(coinId); }
       if (level >= 1 && level <= 4) { conds.push('t.level=?'); params.push(level); }
       if (minUsd > 0) { conds.push('t.amount_usd >= ?'); params.push(minUsd); }
+      if (watch) {
+        conds.push(`EXISTS (SELECT 1 FROM watch_wallets w WHERE w.chain=t.chain AND w.address IN (t.from_addr, t.to_addr))`);
+      }
       const where = 'AND ' + conds.join(' AND ');
       const items = db.prepare(`
         SELECT t.id, t.coin_id, t.chain, t.tx_hash, t.block_number, t.block_time, t.contract, t.symbol,
                t.from_addr, t.to_addr, t.amount, t.amount_usd, t.level, t.source,
+               lf.label AS from_label, lf.type AS from_label_type,
+               lt.label AS to_label, lt.type AS to_label_type,
+               EXISTS (SELECT 1 FROM watch_wallets w WHERE w.chain=t.chain AND w.address=t.from_addr) AS from_watch,
+               EXISTS (SELECT 1 FROM watch_wallets w WHERE w.chain=t.chain AND w.address=t.to_addr) AS to_watch,
                co.name AS coin_name, co.symbol AS coin_symbol, co.rank AS coin_rank
-        FROM transfers t LEFT JOIN coins co ON co.id=t.coin_id
+        FROM transfers t
+        LEFT JOIN address_labels lf ON lf.chain=t.chain AND lf.address=t.from_addr
+        LEFT JOIN address_labels lt ON lt.chain=t.chain AND lt.address=t.to_addr
+        LEFT JOIN coins co ON co.id=t.coin_id
         WHERE 1=1 ${where}
         ORDER BY t.block_time DESC, t.amount_usd DESC LIMIT ?`).all(...params, limit);
-      // KPI 固定 24h 口径（不随筛选联动，保证卡片数值稳定可比）
+      // KPI 固定 24h 口径（不随筛选联动，保证卡片数值稳定可比）；交易所流向按标签 type='exchange'
       const k24 = db.prepare(`
         SELECT COUNT(*) count, COALESCE(SUM(amount_usd),0) usd, COALESCE(MAX(amount_usd),0) max
         FROM transfers WHERE block_time >= datetime('now','-1 day')`).get();
       const chains = db.prepare(`SELECT COUNT(DISTINCT chain) n FROM transfers WHERE block_time >= datetime('now','-1 day')`).get().n;
+      const inflow = db.prepare(`
+        SELECT COALESCE(SUM(t.amount_usd),0) v, COUNT(*) n FROM transfers t
+        JOIN address_labels al ON al.chain=t.chain AND al.address=t.to_addr AND al.type='exchange'
+        WHERE t.block_time >= datetime('now','-1 day')`).get();
+      const outflow = db.prepare(`
+        SELECT COALESCE(SUM(t.amount_usd),0) v, COUNT(*) n FROM transfers t
+        JOIN address_labels al ON al.chain=t.chain AND al.address=t.from_addr AND al.type='exchange'
+        WHERE t.block_time >= datetime('now','-1 day')`).get();
       return json(res, 200, {
-        kpi: { count24h: k24.count, usd24h: k24.usd, max24h: k24.max, chains },
+        kpi: { count24h: k24.count, usd24h: k24.usd, max24h: k24.max, chains,
+               inflowEx24h: inflow.v, inflowExCount: inflow.n, outflowEx24h: outflow.v, outflowExCount: outflow.n },
         items,
       });
+    }
+
+    // 关注钱包面板：名单 + 24h 流入/流出统计
+    if (url.pathname === '/api/wallets') {
+      const wallets = db.prepare(`SELECT chain, address, alias FROM watch_wallets ORDER BY chain, address`).all();
+      const dayAgo = `datetime('now','-1 day')`;
+      const out = wallets.map(w => {
+        const tin = db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(amount_usd),0) v FROM transfers WHERE chain=? AND to_addr=? AND block_time >= ${dayAgo}`).get(w.chain, w.address);
+        const tout = db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(amount_usd),0) v FROM transfers WHERE chain=? AND from_addr=? AND block_time >= ${dayAgo}`).get(w.chain, w.address);
+        const last = db.prepare(`SELECT MAX(block_time) t FROM transfers WHERE chain=? AND (from_addr=? OR to_addr=?)`).get(w.chain, w.address, w.address);
+        return { ...w, in24h: { count: tin.n, usd: tin.v }, out24h: { count: tout.n, usd: tout.v }, lastActivity: last.t };
+      });
+      return json(res, 200, out);
     }
 
     // 大额页筛选下拉：有数据的链 + 覆盖币种数

@@ -402,7 +402,7 @@ tailwind.config = {
         </div>
 
         <!-- KPI 卡（固定 24h 口径） -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
           <div class="bg-night-800 border border-night-600 rounded-xl p-5">
             <div class="text-xs text-slate-500 mb-2">24h 大额笔数</div>
             <div class="num text-3xl font-bold text-slate-50" id="whaleCount">–</div>
@@ -419,9 +419,37 @@ tailwind.config = {
             <div class="text-xs text-slate-500 mt-2">单笔 USD 价值</div>
           </div>
           <div class="bg-night-800 border border-night-600 rounded-xl p-5">
-            <div class="text-xs text-slate-500 mb-2">覆盖链数（24h）</div>
-            <div class="num text-3xl font-bold text-slate-50" id="whaleChains">–</div>
-            <div class="text-xs text-slate-500 mt-2">Ethereum · BSC · Arbitrum · Base · Polygon</div>
+            <div class="text-xs text-slate-500 mb-2">交易所流入（24h）</div>
+            <div class="num text-2xl font-bold text-rose-400" id="whaleInEx">–</div>
+            <div class="text-xs text-slate-500 mt-2"><span class="num" id="whaleInExN">–</span> 笔 · 充值（潜在抛压）</div>
+          </div>
+          <div class="bg-night-800 border border-night-600 rounded-xl p-5">
+            <div class="text-xs text-slate-500 mb-2">交易所流出（24h）</div>
+            <div class="num text-2xl font-bold text-emerald-400" id="whaleOutEx">–</div>
+            <div class="text-xs text-slate-500 mt-2"><span class="num" id="whaleOutExN">–</span> 笔 · 提币（囤币信号）</div>
+          </div>
+        </div>
+
+        <!-- 关注钱包面板（名单非空时显示） -->
+        <div id="whaleWatchPanel" class="hidden bg-night-800 border border-amber-500/25 rounded-xl overflow-hidden mb-6">
+          <div class="px-5 py-3.5 border-b border-night-600 flex items-center gap-2">
+            <span class="text-amber-300">⭐</span>
+            <h2 class="font-semibold text-slate-100">关注钱包</h2>
+            <span class="text-xs text-slate-500">低门槛入库（默认 ≥$1 万）· ≥$10 万生成动态 · 名单在 <code class="text-pulse-300">src/watch-wallets.json</code> 维护</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-night-600">
+                  <th class="px-5 py-2.5 font-medium">钱包</th>
+                  <th class="px-3 py-2.5 font-medium">链</th>
+                  <th class="px-3 py-2.5 font-medium text-right">24h 流入</th>
+                  <th class="px-3 py-2.5 font-medium text-right">24h 流出</th>
+                  <th class="px-5 py-2.5 font-medium text-right">最近活动</th>
+                </tr>
+              </thead>
+              <tbody id="watchBody" class="divide-y divide-night-600/60"></tbody>
+            </table>
           </div>
         </div>
 
@@ -563,7 +591,7 @@ function renderLeaderboard(rows){
 }
 function renderFeed(list){
   $('feedList').innerHTML = list.map(f => {
-    const ic = { commit:['#','bg-pulse-500/15 text-pulse-300'], release:['◈','bg-amber-500/15 text-amber-300'], whale:['🐋','bg-cyan-500/15 text-cyan-300'] }[f.type] || ['·','bg-slate-500/15 text-slate-400'];
+    const ic = { commit:['#','bg-pulse-500/15 text-pulse-300'], release:['◈','bg-amber-500/15 text-amber-300'], whale:['🐋','bg-cyan-500/15 text-cyan-300'], watch:['⭐','bg-amber-500/15 text-amber-300'] }[f.type] || ['·','bg-slate-500/15 text-slate-400'];
     return `<div class="px-5 py-3.5 flex gap-3 hover:bg-night-700/30 transition-colors">
       <div class="w-6 h-6 rounded-md ${ic[1]} flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">${ic[0]}</div>
       <div class="min-w-0">
@@ -734,7 +762,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const W_LEVELS = { 1:['🟢','≥ $100K','text-emerald-400'], 2:['🟡','≥ $1M','text-amber-300'], 3:['🟠','≥ $10M','text-orange-400'], 4:['🔴','≥ $100M','text-rose-400'] };
 const W_CHAIN_LABEL = { ethereum:'Ethereum', bsc:'BSC', arbitrum:'Arbitrum', base:'Base', polygon:'Polygon' };
 const W_EXPLORER = { ethereum:'https://etherscan.io/tx/', bsc:'https://bscscan.com/tx/', arbitrum:'https://arbiscan.io/tx/', base:'https://basescan.org/tx/', polygon:'https://polygonscan.com/tx/' };
-let wLevel = 0, wChain = '', wHours = 24, wKw = '';
+let wLevel = 0, wChain = '', wHours = 24, wKw = '', wWatch = false;
+let wHasWallets = false;
+const W_ZERO = '0x' + '0'.repeat(40);
 const usdFmt = n => !n ? '$0' : n >= 1e9 ? '$' + (n/1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n/1e6).toFixed(2) + 'M' : n >= 1e3 ? '$' + (n/1e3).toFixed(1) + 'K' : '$' + n.toFixed(0);
 const amtFmt = n => n == null ? '—' : Math.abs(n) >= 1e9 ? (n/1e9).toFixed(2)+'B' : Math.abs(n) >= 1e6 ? (n/1e6).toFixed(2)+'M' : Math.abs(n) >= 1e3 ? (n/1e3).toFixed(1)+'K' : n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 const shortAddr = a => a && a.length > 16 ? a.slice(0, 8) + '…' + a.slice(-6) : (a || '—');
@@ -743,22 +773,34 @@ function copyAddr(a){ if (!a) return; (navigator.clipboard ? navigator.clipboard
 function renderWhaleFilters(){
   const lvBtn = (val, label, dot) => `
     <button onclick="setWhaleLevel(${val})" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${wLevel===val?'bg-pulse-400 text-ink border-pulse-400':'bg-night-700/60 text-slate-300 border-night-600 hover:border-slate-500'}">${dot ? label + ' ' + dot : label}</button>`;
-  $('whaleLevelFilter').innerHTML = lvBtn(0, '全部级别') + [1,2,3,4].map(l => lvBtn(l, W_LEVELS[l][0], W_LEVELS[l][1])).join('');
+  $('whaleLevelFilter').innerHTML = lvBtn(0, '全部级别') + [1,2,3,4].map(l => lvBtn(l, W_LEVELS[l][0], W_LEVELS[l][1])).join('')
+    + (wHasWallets ? `<button onclick="setWhaleWatch()" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${wWatch?'bg-amber-400 text-ink border-amber-400':'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:border-amber-400'}">⭐ 关注钱包</button>` : '');
   $('whaleTimeFilter').innerHTML = [[24,'24h'],[72,'3 天'],[168,'7 天']].map(([h, t]) =>
     `<button onclick="setWhaleHours(${h})" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${wHours===h?'bg-pulse-400 text-ink border-pulse-400':'bg-night-700/60 text-slate-300 border-night-600 hover:border-slate-500'}">${t}</button>`).join('');
 }
 function setWhaleLevel(l){ wLevel = l; renderWhaleFilters(); loadWhales().catch(console.error); }
+function setWhaleWatch(){ wWatch = !wWatch; renderWhaleFilters(); loadWhales().catch(console.error); }
 function setWhaleHours(h){ wHours = h; renderWhaleFilters(); loadWhales().catch(console.error); }
+/** From→To 单元格：标签 > 关注标记 > 零地址(铸造/销毁) > 缩略地址 */
+function addrCell(addr, label, labelType, isWatch, side){
+  if (addr === W_ZERO) return `<span class="text-[10px] px-1.5 py-0.5 rounded bg-night-600 text-slate-500" title="0x0 铸造/销毁">${side === 'from' ? '铸造' : '销毁'}</span>`;
+  if (label) return `<button onclick="copyAddr('${esc(addr)}')" title="${esc(addr)} · ${esc(labelType === 'exchange' ? '交易所热钱包' : labelType === 'issuer' ? '发币方金库' : '已标记地址')} · 点击复制" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 hover:bg-amber-500/20 transition-colors">${esc(label)}</button>`;
+  return `<button onclick="copyAddr('${esc(addr)}')" title="${esc(addr)} · 点击复制${isWatch ? ' · ⭐ 关注钱包' : ''}" class="hover:text-pulse-300 transition-colors ${isWatch ? 'text-amber-300' : ''}">${shortAddr(addr)}${isWatch ? ' ⭐' : ''}</button>`;
+}
 async function loadWhales(){
   const p = new URLSearchParams({ hours: String(wHours), limit: '100' });
   if (wLevel) p.set('level', String(wLevel));
   if (wChain) p.set('chain', wChain);
+  if (wWatch) p.set('watch', '1');
   const data = await api('/api/whales?' + p);
   const { kpi, items } = data;
   $('whaleCount').textContent = fmt(kpi.count24h);
   $('whaleUsd').textContent = usdFmt(kpi.usd24h);
   $('whaleMax').textContent = usdFmt(kpi.max24h);
-  $('whaleChains').textContent = kpi.chains;
+  $('whaleInEx').textContent = usdFmt(kpi.inflowEx24h);
+  $('whaleOutEx').textContent = usdFmt(kpi.outflowEx24h);
+  $('whaleInExN').textContent = fmt(kpi.inflowExCount);
+  $('whaleOutExN').textContent = fmt(kpi.outflowExCount);
   let rows = items;
   if (wKw) {
     const k = wKw.toLowerCase();
@@ -786,9 +828,9 @@ async function loadWhales(){
       <td class="px-3 py-3.5 text-right whitespace-nowrap"><span class="num font-bold ${lv[2]}" title="L${t.level} ${lv[1]}">${lv[0]} ${usdFmt(t.amount_usd)}</span></td>
       <td class="px-3 py-3.5 text-right num text-slate-300 whitespace-nowrap">${amtFmt(t.amount)} <span class="text-xs text-slate-500">${esc(t.coin_symbol || t.symbol || '')}</span></td>
       <td class="px-3 py-3.5 font-mono text-xs text-slate-400 whitespace-nowrap">
-        <button onclick="copyAddr('${esc(t.from_addr)}')" title="${esc(t.from_addr)} · 点击复制" class="hover:text-pulse-300 transition-colors">${shortAddr(t.from_addr)}</button>
+        ${addrCell(t.from_addr, t.from_label, t.from_label_type, t.from_watch, 'from')}
         <span class="text-slate-600 mx-1">→</span>
-        <button onclick="copyAddr('${esc(t.to_addr)}')" title="${esc(t.to_addr)} · 点击复制" class="hover:text-pulse-300 transition-colors">${shortAddr(t.to_addr)}</button>
+        ${addrCell(t.to_addr, t.to_label, t.to_label_type, t.to_watch, 'to')}
       </td>
       <td class="px-5 py-3.5 text-right whitespace-nowrap">
         <a href="${ex}${esc(t.tx_hash)}" target="_blank" rel="noopener" class="text-xs text-pulse-300 hover:text-pulse-200">查看 ↗</a>
@@ -796,6 +838,30 @@ async function loadWhales(){
       </td>
     </tr>`;
   }).join('') || '';
+}
+
+/** 关注钱包面板（名单空则整块隐藏，⭐ 筛选钮同步隐藏） */
+async function loadWatchPanel(){
+  try {
+    const wallets = await api('/api/wallets');
+    wHasWallets = wallets.length > 0;
+    $('whaleWatchPanel').classList.toggle('hidden', !wHasWallets);
+    renderWhaleFilters();
+    $('watchBody').innerHTML = wallets.map(w => `
+      <tr class="hover:bg-night-700/40 transition-colors">
+        <td class="px-5 py-3">
+          <button onclick="copyAddr('${esc(w.address)}')" title="${esc(w.address)} · 点击复制" class="flex items-center gap-2">
+            <span class="text-amber-300">⭐</span>
+            <span class="font-medium text-slate-100">${esc(w.alias || shortAddr(w.address))}</span>
+            <span class="font-mono text-[11px] text-slate-500">${shortAddr(w.address)}</span>
+          </button>
+        </td>
+        <td class="px-3 py-3 text-xs text-slate-300">${W_CHAIN_LABEL[w.chain] || esc(w.chain)}</td>
+        <td class="px-3 py-3 text-right num text-emerald-400">${w.in24h.count ? '+' + usdFmt(w.in24h.usd) + ` <span class="text-[10px] text-slate-500">(${w.in24h.count}笔)</span>` : '·'}</td>
+        <td class="px-3 py-3 text-right num text-rose-400">${w.out24h.count ? '-' + usdFmt(w.out24h.usd) + ` <span class="text-[10px] text-slate-500">(${w.out24h.count}笔)</span>` : '·'}</td>
+        <td class="px-5 py-3 text-right text-xs text-slate-500">${w.lastActivity ? timeAgo(w.lastActivity) : '—'}</td>
+      </tr>`).join('');
+  } catch (e) { console.error(e); }
 }
 
 /* ================= 路由 ================= */
@@ -846,7 +912,7 @@ async function loadAlertsPage(){
   $('alertCount').textContent = alerts.length;
   renderAlertCards(alerts, false);
 }
-async function loadWhalesPage(){ try { await loadWhales(); } catch (e) { console.error(e); } }
+async function loadWhalesPage(){ try { await loadWhales(); } catch (e) { console.error(e); } await loadWatchPanel(); }
 async function refresh(){
   try {
     await loadDashboard();

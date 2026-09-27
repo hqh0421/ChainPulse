@@ -13,9 +13,9 @@ const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a
 const RPC_ENDPOINTS = {
   ethereum: ['https://ethereum-rpc.publicnode.com'],
   bsc: ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.bnbchain.org', 'https://bsc.meowrpc.com'],
-  arbitrum: ['https://arbitrum-one-rpc.publicnode.com'],
+  arbitrum: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc'],
   base: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
-  polygon: ['https://polygon-bor-rpc.publicnode.com'],
+  polygon: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'],
 };
 
 // 轮换指针：某节点连续失败时切到池内下一个（进程内记忆，均摊限流压力）

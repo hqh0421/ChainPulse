@@ -109,14 +109,24 @@ CREATE TABLE IF NOT EXISTS transfers (
 CREATE INDEX IF NOT EXISTS idx_transfers_time ON transfers(block_time DESC);
 CREATE INDEX IF NOT EXISTS idx_transfers_coin ON transfers(coin_id, block_time DESC);
 
--- V2.1 预留：地址标签（交易所/金库等实体标注，本期仅建表）
+-- V2.1 预留：地址标签（交易所/金库等实体标注，种子见 address-labels.json）
 CREATE TABLE IF NOT EXISTS address_labels (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   chain TEXT NOT NULL,
   address TEXT NOT NULL,
-  label TEXT NOT NULL,                 -- 如 Binance / Foundation / Treasury
+  label TEXT NOT NULL,                 -- 如 Binance / Tether Treasury
   entity TEXT,
   source TEXT,
+  UNIQUE(chain, address)
+);
+
+-- B 路线：关注钱包名单（真源为 watch-wallets.json，每轮镜像同步）
+CREATE TABLE IF NOT EXISTS watch_wallets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chain TEXT NOT NULL,                 -- ethereum | bsc | arbitrum | base | polygon
+  address TEXT NOT NULL,               -- 钱包地址（小写）
+  alias TEXT,                          -- 备注名（如 "Binance 热钱包14"）
+  created_at TEXT NOT NULL,
   UNIQUE(chain, address)
 );
 
@@ -140,5 +150,6 @@ try { db.exec('ALTER TABLE repos ADD COLUMN releases_30d INTEGER NOT NULL DEFAUL
 try { db.exec('ALTER TABLE repos ADD COLUMN description TEXT'); } catch (e) {}
 try { db.exec('ALTER TABLE repos ADD COLUMN readme_intro TEXT'); } catch (e) {}
 try { db.exec('ALTER TABLE coins ADD COLUMN price_usd REAL'); } catch (e) {}  // V2：榜单同步时刷新，大额 USD 折算用
+try { db.exec('ALTER TABLE address_labels ADD COLUMN type TEXT'); } catch (e) {}  // exchange | issuer（KPI 交易所流向分类用）
 
 module.exports = db;

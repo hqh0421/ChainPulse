@@ -1,0 +1,13 @@
+{
+  "_说明": "地址标签种子（A 路线）：collect-whales 启动时幂等写入 address_labels 表。全部地址经链上稳定币持仓交叉验证（2026-09-27，VPS RPC balanceOf）。type: exchange=交易所热钱包 / issuer=发币方金库。补充地址直接加对应链的节点下，下轮采集生效；零地址(铸造/销毁)由前端自动标注，无需在此维护。",
+  "ethereum": {
+    "0x28c6c06298d514db089934071355e5743bf21d60": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "热钱包14 · USDT 持仓 ~1.2B" },
+    "0xdfd5293d8e347dfe59e90efd55b2956a1343963d": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "热钱包16 · USDT ~59M" },
+    "0x21a31ee1afc51d94c2efccaa2092ad1028285549": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "热钱包15 · USDT ~55M" },
+    "0xf89d7b9c864f589bbf53a82105107622b35eaa40": { "label": "Bybit", "entity": "Bybit", "type": "exchange", "note": "热钱包 · USDT ~65M" },
+    "0x5754284f345afc66a98fbb0a0afe71e0f007b949": { "label": "Tether Treasury", "entity": "Tether", "type": "issuer", "note": "Tether 金库 · USDT ~1.8B（增发/销毁中转）" }
+  },
+  "bsc": {
+    "0x8894e0a0c962cb723c1976a4421c95949be2d4e3": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "BSC 热钱包 · USDT ~448M" }
+  }
+}
