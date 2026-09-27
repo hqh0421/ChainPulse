@@ -176,10 +176,12 @@ const server = http.createServer(async (req, res) => {
       const wTop = db.prepare(`
         SELECT t.block_time, t.amount_usd, t.symbol, t.level, t.chain, t.from_addr, t.to_addr,
                lf.label AS from_label, lt.label AS to_label,
-               EXISTS (SELECT 1 FROM watch_wallets w WHERE w.chain=t.chain AND w.address IN (t.from_addr, t.to_addr)) AS watched
+               wf.alias AS from_watch_alias, wt.alias AS to_watch_alias
         FROM transfers t
         LEFT JOIN address_labels lf ON lf.chain=t.chain AND lf.address=t.from_addr
         LEFT JOIN address_labels lt ON lt.chain=t.chain AND lt.address=t.to_addr
+        LEFT JOIN watch_wallets wf ON wf.chain=t.chain AND wf.address=t.from_addr
+        LEFT JOIN watch_wallets wt ON wt.chain=t.chain AND wt.address=t.to_addr
         WHERE t.coin_id=? ORDER BY t.block_time DESC LIMIT 5`).all(id);
       // 「代码 × 资金」背离雏形：开发趋势（30D 环比，同 F-007 口径）× 交易所净流向（24h，±$50 万阈值）
       let divergence = null;
@@ -233,12 +235,13 @@ const server = http.createServer(async (req, res) => {
                t.from_addr, t.to_addr, t.amount, t.amount_usd, t.level, t.source,
                lf.label AS from_label, lf.type AS from_label_type,
                lt.label AS to_label, lt.type AS to_label_type,
-               EXISTS (SELECT 1 FROM watch_wallets w WHERE w.chain=t.chain AND w.address=t.from_addr) AS from_watch,
-               EXISTS (SELECT 1 FROM watch_wallets w WHERE w.chain=t.chain AND w.address=t.to_addr) AS to_watch,
+               wf.alias AS from_watch_alias, wt.alias AS to_watch_alias,
                co.name AS coin_name, co.symbol AS coin_symbol, co.rank AS coin_rank
         FROM transfers t
         LEFT JOIN address_labels lf ON lf.chain=t.chain AND lf.address=t.from_addr
         LEFT JOIN address_labels lt ON lt.chain=t.chain AND lt.address=t.to_addr
+        LEFT JOIN watch_wallets wf ON wf.chain=t.chain AND wf.address=t.from_addr
+        LEFT JOIN watch_wallets wt ON wt.chain=t.chain AND wt.address=t.to_addr
         LEFT JOIN coins co ON co.id=t.coin_id
         WHERE 1=1 ${where}
         ORDER BY t.block_time DESC, t.amount_usd DESC LIMIT ?`).all(...params, limit);
