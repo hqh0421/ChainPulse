@@ -3,3 +3,6 @@ data/
 *.log
 .env
 logs/
+
+# 临时调研目录
+.tmp-cex/
