@@ -760,7 +760,7 @@ async function openDetail(id){
       <span class="text-slate-500 w-14 shrink-0">${timeAgo(t.block_time)}</span>
       <span class="num font-bold ${W_LEVELS[t.level]?.[2] || 'text-slate-300'} shrink-0">${W_LEVELS[t.level]?.[0] || ''} ${usdFmt(t.amount_usd)}</span>
       <span class="text-slate-500 shrink-0">${esc(t.symbol || '')}</span>
-      <span class="ml-auto truncate text-slate-400" title="${esc(t.from_addr)} → ${esc(t.to_addr)}">${sideName(t.from_addr, t.from_label, t.from_watch_alias, 'from')} → ${sideName(t.to_addr, t.to_label, t.to_watch_alias, 'to')}</span>
+      <span class="ml-auto truncate text-slate-400" title="${esc(t.from_addr)} → ${esc(t.to_addr)}">${sideName(t.from_addr, t.from_label, t.from_watch_alias, 'from')} ${flowSep(t.from_label_type, t.to_label_type)} ${sideName(t.to_addr, t.to_label, t.to_watch_alias, 'to')}</span>
     </div>`).join('');
   $('chainEmpty').classList.toggle('hidden', w.count24h > 0 || w.top.length > 0);
 
@@ -819,6 +819,14 @@ function addrCell(addr, label, labelType, watchAlias, side){
   if (addr === W_ZERO) return `<span class="text-[10px] px-1.5 py-0.5 rounded bg-night-600 text-slate-500" title="0x0 铸造/销毁">${side === 'from' ? '铸造' : '销毁'}</span>`;
   return `<span title="${esc(addr)}" class="text-slate-500">未标注钱包</span>`;
 }
+/** 流向语义分隔徽章：提币（流出交易所·囤币信号）/ 充值（流入交易所·潜在抛压）/ 互转 */
+function flowSep(fromType, toType){
+  const f = fromType === 'exchange', t = toType === 'exchange';
+  if (f && t) return `<span class="mx-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-500/15 text-slate-400" title="交易所内部互转">互转</span>`;
+  if (f) return `<span class="mx-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300" title="从交易所提币流出（囤币信号）">提币</span>`;
+  if (t) return `<span class="mx-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300" title="充值流入交易所（潜在抛压）">充值</span>`;
+  return `<span class="text-slate-600 mx-1">→</span>`;
+}
 async function loadWhales(){
   const p = new URLSearchParams({ hours: String(wHours), limit: '100' });
   if (wLevel) p.set('level', String(wLevel));
@@ -861,7 +869,7 @@ async function loadWhales(){
       <td class="px-3 py-3.5 text-right num text-slate-300 whitespace-nowrap">${amtFmt(t.amount)} <span class="text-xs text-slate-500">${esc(t.coin_symbol || t.symbol || '')}</span></td>
       <td class="px-3 py-3.5 font-mono text-xs whitespace-nowrap">
         ${addrCell(t.from_addr, t.from_label, t.from_label_type, t.from_watch_alias, 'from')}
-        <span class="text-slate-600 mx-1">→</span>
+        ${flowSep(t.from_label_type, t.to_label_type)}
         ${addrCell(t.to_addr, t.to_label, t.to_label_type, t.to_watch_alias, 'to')}
       </td>
       <td class="px-5 py-3.5 text-right whitespace-nowrap">
@@ -951,8 +959,7 @@ async function refresh(){
     await loadDashboard();
     await loadCoins();
     await loadAlertsPage();
-    await loadWhalesPage();
-    const mapped = await api('/api/coins?archived=1');
+    await loadWhalesPage();    const mapped = await api('/api/coins?archived=1');
     $('mappedCount').textContent = mapped.filter(r => r.repo_count > 0).length;
     if (currentCoinId != null) openDetail(currentCoinId).catch(() => {});
     // 调度引擎状态
@@ -969,6 +976,9 @@ async function refresh(){
     } catch (e) {}
   } catch (e) {
     console.error(e);
+    // 容器冷启动首查较慢，失败后 5 秒自动重试（最多 3 次），避免首屏空白
+    refresh._fails = (refresh._fails || 0) + 1;
+    if (refresh._fails <= 3) setTimeout(() => refresh().catch(console.error), 5000);
   }
 }
 renderChainFilter();
