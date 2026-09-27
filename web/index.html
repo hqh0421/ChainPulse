@@ -435,7 +435,7 @@ tailwind.config = {
           <div class="px-5 py-3.5 border-b border-night-600 flex items-center gap-2">
             <span class="text-amber-300">⭐</span>
             <h2 class="font-semibold text-slate-100">关注钱包</h2>
-            <span class="text-xs text-slate-500">低门槛入库（默认 ≥$1 万）· ≥$10 万生成动态 · 名单在 <code class="text-pulse-300">src/watch-wallets.json</code> 维护</span>
+            <span class="text-xs text-slate-500 num" id="watchCount"></span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -846,6 +846,7 @@ async function loadWatchPanel(){
     const wallets = await api('/api/wallets');
     wHasWallets = wallets.length > 0;
     $('whaleWatchPanel').classList.toggle('hidden', !wHasWallets);
+    $('watchCount').textContent = wallets.length ? wallets.length + ' 个' : '';
     renderWhaleFilters();
     $('watchBody').innerHTML = wallets.map(w => `
       <tr class="hover:bg-night-700/40 transition-colors">
