@@ -132,6 +132,7 @@ module.exports = {
   id: 'tron',
   chains: CHAINS,
   blockSeconds: BLOCK_S,
+  pageCapacity: { main: 400, fallback: 400 },   // 200 行/页折算占位（Tron 走时间游标，reach 仅防呆）
   hasCredentials,
   latestBlock,
   fetchTransfers,

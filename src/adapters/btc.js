@@ -14,7 +14,7 @@ const { getJSON, sleep } = require('../lib/http');
 const BASE = process.env.MEMPOOL_BASE || 'https://mempool.space/api';
 const CHAINS = { bitcoin: 'Bitcoin' };
 const BLOCK_S = { bitcoin: 600 };
-const SLEEP_MS = 300;   // 地址间礼貌间隔（免费公共 API）
+const SLEEP_MS = 800;   // 地址间礼貌间隔（免费公共 API）
 
 const hasCredentials = () => true;   // 免费 API，无需 key
 
@@ -25,13 +25,26 @@ async function latestBlock() {
   return Number.isFinite(n) ? n : null;
 }
 
-/** 单地址近期交易 → 超过 floor 的输出/输入统一行 */
+/** 单地址近期交易 → 超过 floor 的输出/输入统一行（400 常为 mempool 突发限流，重试一次） */
 async function fetchAddressTxs(addr, opts, fromBlock, toBlock, seen) {
   const { priceUsd, minUsdFloor, symbol, decimals } = opts;
   const floor = Number.isFinite(minUsdFloor) && Number.isFinite(priceUsd) ? minUsdFloor : 0;
-  const { status, data } = await getJSON(`${BASE}/address/${encodeURIComponent(addr)}/txs`);
+  let status, data, body = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await getJSON(`${BASE}/address/${encodeURIComponent(addr)}/txs`);
+    if (r.status === 200 || r.status === 404) { status = r.status; data = r.data; break; }
+    status = r.status; data = r.data;
+    if (attempt === 0 && status === 400) {
+      // 带响应体诊断（400 常为 mempool 突发限流）
+      try { body = await fetch(`${BASE}/address/${encodeURIComponent(addr)}/txs`).then(x => x.text()); } catch (e) { body = String(e.message).slice(0, 60); }
+      if (body.length > 120) body = body.slice(0, 120);
+      await sleep(2000);
+      continue;
+    }
+    break;
+  }
   if (status !== 200 || !Array.isArray(data)) {
-    return { ok: false, reason: `mempool http ${status}` };
+    return { ok: false, reason: `mempool http ${status} addr=${addr.slice(0, 16)} body=${body}` };
   }
   const rows = [];
   let lastBlock = fromBlock;

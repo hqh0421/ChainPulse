@@ -53,12 +53,21 @@ const ADDR_OK = (a) =>
   /^bc1[a-z0-9]{25,62}$/.test(a) ||
   /^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(a) ||
   /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+// 链 ↔ 地址格式匹配（"*" 通配展开时防止 EVM 地址写进 bitcoin/tron/solana 等非 EVM 链）
+function addrMatchesChain(chain, a) {
+  if (chain === 'tron') return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a);
+  if (chain === 'bitcoin') return /^bc1[a-z0-9]{25,62}$/.test(a) || /^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(a);
+  if (chain === 'solana') return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) && !/^0x/.test(a);
+  return /^0x[0-9a-f]{40}$/.test(a);   // EVM 5 链
+}
 let LABELS = new Map();   // chain:addr → { label, type }
 let WATCH = new Map();    // chain:addr → alias
 
 /** 标签种子幂等入库（address-labels.json → address_labels 表；"*" 通配全部已注册链） */
 function loadAddressLabels() {
   const ins = db.prepare(`INSERT OR IGNORE INTO address_labels (chain, address, label, entity, type, source) VALUES (?, ?, ?, ?, ?, 'seed:address-labels.json')`);
+  // 一次性清理："*" 通配曾把 EVM 地址误写进非 EVM 链（新链接入过渡期污染），格式不符即清除
+  db.exec(`DELETE FROM address_labels WHERE address LIKE '0x%' AND chain IN ('tron', 'solana', 'bitcoin')`);
   let n = 0;
   for (const [chainKey, addrs] of Object.entries(SEED_LABELS)) {
     if (chainKey.startsWith('_')) continue;
@@ -67,7 +76,7 @@ function loadAddressLabels() {
       if (!CHAIN_LABEL[chain]) continue;
       for (const [addr, meta] of Object.entries(addrs)) {
         const a = normAddr(addr);
-        if (!ADDR_OK(a)) continue;
+        if (!ADDR_OK(a) || !addrMatchesChain(chain, a)) continue;
         n += ins.run(chain, a, String(meta.label || meta), meta.entity || null, meta.type || null).changes;
       }
     }
@@ -147,12 +156,12 @@ function processTx(pair, t) {
   return { level, ev, watchEv };
 }
 
-/** 地址驱动型适配器（如 btc）的监控地址：LABELS + WATCH 中该链全部地址 */
+/** 地址驱动型适配器（如 btc）的监控地址：LABELS + WATCH 中该链全部地址（且格式匹配该链） */
 function chainAddresses(chain) {
   const s = new Set();
   for (const k of LABELS.keys()) if (k.startsWith(chain + ':')) s.add(k.slice(chain.length + 1));
   for (const k of WATCH.keys()) if (k.startsWith(chain + ':')) s.add(k.slice(chain.length + 1));
-  return [...s];
+  return [...s].filter(a => addrMatchesChain(chain, a));
 }
 
 /** 单 (链,合约) 采集：适配器取数 → 学习精数回填 → processTx 过滤分级入库 → 单对汇总
