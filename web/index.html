@@ -469,6 +469,7 @@ tailwind.config = {
             <option value="base">Base</option>
             <option value="polygon">Polygon</option>
             <option value="tron">Tron</option>
+            <option value="solana">Solana</option>
             <option value="bitcoin">Bitcoin</option>
           </select>
           <div id="whaleTimeFilter" class="flex gap-1.5"></div>
@@ -793,8 +794,8 @@ function renderAlertRules(){
 // 本页所有动态插值一律经 esc() 转义后输出（doc 03 §4.7 约定）
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W_LEVELS = { 1:['🟢','≥ $100K','text-emerald-400'], 2:['🟡','≥ $1M','text-amber-300'], 3:['🟠','≥ $10M','text-orange-400'], 4:['🔴','≥ $100M','text-rose-400'] };
-const W_CHAIN_LABEL = { ethereum:'Ethereum', bsc:'BSC', arbitrum:'Arbitrum', base:'Base', polygon:'Polygon', tron:'Tron', bitcoin:'Bitcoin' };
-const W_EXPLORER = { ethereum:'https://etherscan.io/tx/', bsc:'https://bscscan.com/tx/', arbitrum:'https://arbiscan.io/tx/', base:'https://basescan.org/tx/', polygon:'https://polygonscan.com/tx/', tron:'https://tronscan.org/#/transaction/', bitcoin:'https://mempool.space/tx/' };
+const W_CHAIN_LABEL = { ethereum:'Ethereum', bsc:'BSC', arbitrum:'Arbitrum', base:'Base', polygon:'Polygon', tron:'Tron', solana:'Solana', bitcoin:'Bitcoin' };
+const W_EXPLORER = { ethereum:'https://etherscan.io/tx/', bsc:'https://bscscan.com/tx/', arbitrum:'https://arbiscan.io/tx/', base:'https://basescan.org/tx/', polygon:'https://polygonscan.com/tx/', tron:'https://tronscan.org/#/transaction/', solana:'https://solscan.io/tx/', bitcoin:'https://mempool.space/tx/' };
 let wLevel = 0, wChain = '', wHours = 24, wKw = '', wWatch = false;
 let wHasWallets = false;
 const W_ZERO = '0x' + '0'.repeat(40);

@@ -23,12 +23,14 @@ const PLATFORM_MAP = {
   base: 'base',
   'matic-network': 'polygon',
   tron: 'tron',
+  solana: 'solana',
 };
 
-// 各链地址校验（token_contracts.contract 入库前过滤）：EVM / Tron base58 / BTC 哨兵占位
+// 各链地址校验（token_contracts.contract 入库前过滤）：EVM / Tron / Solana base58 / BTC 哨兵占位
 const CHAIN_ADDR_RE = {
   __evm: /^0x[0-9a-f]{40}$/,
   tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
+  solana: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/,
   bitcoin: /^native$/,   // BTC 无合约概念，'native' 为伪合约哨兵（btc 适配器忽略该值）
 };
 function validContract(chain, addr) {
