@@ -10,9 +10,11 @@ const { sleep } = require('./http');
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
 // 每链节点池：轮换分摊限流（BSC/Base 用官方节点兜底 publicnode 的 WAF 敏感）；RPC_URL_<CHAIN> 环境变量覆盖（单地址）
+// BSC 实测（2026-09-28 VPS）：官方 dataseed 对热合约 getLogs 任何跨度都 "limit exceeded"、meowrpc 不支持
+// eth_getLogs——入池只会污染轮换（错误覆盖 publicnode 的范围提示），故仅保留 publicnode + 1rpc（限 50 块/次）
 const RPC_ENDPOINTS = {
   ethereum: ['https://ethereum-rpc.publicnode.com'],
-  bsc: ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.bnbchain.org', 'https://bsc.meowrpc.com'],
+  bsc: ['https://bsc-rpc.publicnode.com', 'https://1rpc.io/bnb'],
   arbitrum: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc'],
   base: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
   polygon: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'],
@@ -44,11 +46,13 @@ async function pace() {
   lastCall = Date.now();
 }
 
-/** JSON-RPC POST（超时 + 重试换节点 + 限速步进）。返回 { ok, result, error } */
+/** JSON-RPC POST（超时 + 重试换节点 + 限速步进）。返回 { ok, result, error }
+ *  多节点轮换失败时，优先返回带 "retry with the range" 的错误——那是唯一可行动的提示
+ *  （publicnode 超结果集时附带的精确可用区间），绝不能被后续节点的笼统报错覆盖。 */
 async function rpcCall(chain, method, params = [], { timeoutMs = 20000 } = {}) {
   if (!endpoints(chain).length) return { ok: false, error: new Error(`链 ${chain} 未配置 RPC 地址`) };
   const attempts = Math.max(endpoints(chain).length, 1);
-  let lastErr;
+  let lastErr, hintErr;
   for (let attempt = 0; attempt <= attempts; attempt++) {
     try {
       await pace();
@@ -70,14 +74,19 @@ async function rpcCall(chain, method, params = [], { timeoutMs = 20000 } = {}) {
         continue;
       }
       const data = await res.json();
-      if (data.error) return { ok: false, error: new Error(String(data.error.message || JSON.stringify(data.error)).slice(0, 160)) };
+      if (data.error) {
+        lastErr = new Error(String(data.error.message || JSON.stringify(data.error)).slice(0, 160));
+        if (/retry with the range/i.test(lastErr.message) && !hintErr) hintErr = lastErr;
+        rotate(chain);
+        continue;
+      }
       return { ok: true, result: data.result };
     } catch (e) {
       lastErr = e;
       rotate(chain);
     }
   }
-  return { ok: false, error: lastErr || new Error('rpc failed') };
+  return { ok: false, error: hintErr || lastErr || new Error('rpc failed') };
 }
 
 async function ethBlockNumber(chain) {
