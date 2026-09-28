@@ -1,8 +1,9 @@
 'use strict';
 /** 链适配器注册表：新链接入 = 写 adapters/<chain>.js 实现契约（见 README.md）→ 在 ADAPTERS 注册 */
 const evm = require('./evm');
+const tron = require('./tron');
 
-const ADAPTERS = [evm];
+const ADAPTERS = [evm, tron];
 
 /** 按链名解析适配器；未注册返回 null（编排层跳过并告警） */
 function getAdapter(chain) {

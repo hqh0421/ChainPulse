@@ -41,7 +41,18 @@ const updCursorFail = db.prepare(`UPDATE whale_cursors SET fail_count=CASE WHEN 
 // ── A/B 路线：地址标签 + 关注钱包 ──
 const SEED_LABELS = require('./address-labels.json');
 const SEED_WALLETS = require('./watch-wallets.json');
-const ADDR_RE = /^0x[0-9a-f]{40}$/;   // 注意：非 EVM 链接入时需按地址格式放宽（adapters/README 接入指南第 4 步）
+// 地址格式放宽：EVM(0x) / Tron(T+base58) / BTC(bech32 或 legacy) / Solana(base58 32-44)。
+// 注意 base58/bech32 区分大小写，只有 EVM 地址小写化。
+function normAddr(a) {
+  a = String(a);
+  return /^0x[0-9a-fA-F]{40}$/.test(a) ? a.toLowerCase() : a;
+}
+const ADDR_OK = (a) =>
+  /^0x[0-9a-f]{40}$/.test(a) ||
+  /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a) ||
+  /^bc1[a-z0-9]{25,62}$/.test(a) ||
+  /^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(a) ||
+  /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 let LABELS = new Map();   // chain:addr → { label, type }
 let WATCH = new Map();    // chain:addr → alias
 
@@ -55,8 +66,8 @@ function loadAddressLabels() {
     for (const chain of chains) {
       if (!CHAIN_LABEL[chain]) continue;
       for (const [addr, meta] of Object.entries(addrs)) {
-        const a = String(addr).toLowerCase();
-        if (!ADDR_RE.test(a)) continue;
+        const a = normAddr(addr);
+        if (!ADDR_OK(a)) continue;
         n += ins.run(chain, a, String(meta.label || meta), meta.entity || null, meta.type || null).changes;
       }
     }
@@ -74,8 +85,8 @@ function syncWatchWallets() {
   for (const [chainKey, addrs] of Object.entries(SEED_WALLETS)) {
     if (chainKey.startsWith('_') || !CHAIN_LABEL[chainKey]) continue;
     for (const [addr, meta] of Object.entries(addrs)) {
-      const a = String(addr).toLowerCase();
-      if (!ADDR_RE.test(a)) continue;
+      const a = normAddr(addr);
+      if (!ADDR_OK(a)) continue;
       want.add(chainKey + ':' + a);
       up.run(chainKey, a, (meta && typeof meta === 'object' ? meta.alias : meta) || null, nowTs);
       n++;
@@ -136,14 +147,16 @@ function processTx(pair, t) {
   return { level, ev, watchEv };
 }
 
-/** 单 (链,合约) 采集：适配器取数 → 学习精数回填 → processTx 过滤分级入库 → 单对汇总 */
-async function collectPair(adapter, pair, startFrom, latest, useRpc) {
+/** 单 (链,合约) 采集：适配器取数 → 学习精数回填 → processTx 过滤分级入库 → 单对汇总
+ *  fromTime：游标时间（Tron 类时间索引链用作窗口起点，EVM 忽略） */
+async function collectPair(adapter, pair, startFrom, latest, useRpc, fromTime) {
   const r = await adapter.fetchTransfers({
     chain: pair.chain, contract: pair.contract, symbol: pair.symbol, decimals: pair.decimals,
     fromBlock: startFrom, toBlock: latest, maxPages: WHALE_MAX_PAGES,
     priceUsd: pair.price_usd,
     minUsdFloor: Math.min(WHALE_MIN_USD, WATCH_MIN_USD),   // 预过滤下限（性能提示；关注钱包低门槛转账靠它保留）
     forceRpc: useRpc,
+    fromTime,
   });
   const out = { ok: r.ok, reason: r.reason, complete: r.complete, lastBlock: r.lastBlock, lastTime: r.lastTime, scanned: 0, inserted: 0, events: [], watchEvents: [], byLevel: {} };
   if (!r.ok) return out;
@@ -203,9 +216,17 @@ async function main() {
   }
 
   const stat = { scanned: 0, inserted: 0, byLevel: { 1: 0, 2: 0, 3: 0, 4: 0 }, sources: { etherscan: 0, rpc: 0 }, pairsOk: 0, pairsFail: 0, backlog: 0, watchEvents: 0 };
+  const skippedAdapters = new Set();
   for (const pair of pairs) {
     const adapter = getAdapter(pair.chain);
     if (!adapter) { logger.warn('whales', `${pair.symbol}·${pair.chain} 未注册适配器，跳过（见 src/adapters/README.md）`); continue; }
+    if (adapter.hasCredentials && !adapter.hasCredentials()) {
+      if (!skippedAdapters.has(adapter.id)) {
+        skippedAdapters.add(adapter.id);
+        logger.warn('whales', `${adapter.id} 适配器缺凭证，本轮跳过其 ${pairs.filter(p => getAdapter(p.chain) === adapter).length} 对（配置后自动生效）`);
+      }
+      continue;
+    }
     const latest = latestByChain[pair.chain];
     if (!latest) continue;
     let cur = getCursorRow.get(pair.chain, pair.contract);
@@ -226,7 +247,7 @@ async function main() {
 
     let r;
     try {
-      r = await collectPair(adapter, pair, startFrom, latest, useRpc);
+      r = await collectPair(adapter, pair, startFrom, latest, useRpc, cur.cursor_time);
     } catch (e) {
       r = { ok: false, reason: e.message, scanned: 0, inserted: 0 };
     }

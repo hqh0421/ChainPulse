@@ -22,9 +22,19 @@ const PLATFORM_MAP = {
   'arbitrum-one': 'arbitrum',
   base: 'base',
   'matic-network': 'polygon',
+  tron: 'tron',
 };
 
-const ETH_ADDR_RE = /^0x[0-9a-f]{40}$/;
+// 各链地址校验（token_contracts.contract 入库前过滤）：EVM / Tron base58 / BTC 哨兵占位
+const CHAIN_ADDR_RE = {
+  __evm: /^0x[0-9a-f]{40}$/,
+  tron: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
+  bitcoin: /^native$/,   // BTC 无合约概念，'native' 为伪合约哨兵（btc 适配器忽略该值）
+};
+function validContract(chain, addr) {
+  if (CHAIN_ADDR_RE[chain]) return CHAIN_ADDR_RE[chain].test(addr);
+  return CHAIN_ADDR_RE.__evm.test(addr);   // 未显式声明的链按 EVM 格式
+}
 
 async function main() {
   const { status, data } = await getJSON(`${CG}/coins/list?include_platform=true`, { headers: cgHeaders });
@@ -47,8 +57,9 @@ async function main() {
     for (const [plat, addr] of Object.entries(plats)) {
       const chain = PLATFORM_MAP[plat];
       if (!chain || !addr || typeof addr !== 'string') continue;
-      const contract = addr.toLowerCase();
-      if (!ETH_ADDR_RE.test(contract)) continue;
+      // EVM 地址小写化入库；Tron/BTC 等非 EVM 地址大小写敏感，保留原样
+      const contract = /^0x/.test(addr) ? addr.toLowerCase() : addr;
+      if (!validContract(chain, contract)) continue;
       upsert.run(c.id, chain, contract);
       n++; triplets++;
     }
@@ -67,14 +78,14 @@ async function main() {
       const chain = PLATFORM_MAP[chainKey] || (Object.values(PLATFORM_MAP).includes(chainKey) ? chainKey : null);
       if (!chain) continue;
       for (const raw of (Array.isArray(addrs) ? addrs : [addrs])) {
-        const contract = String(raw).toLowerCase();
-        if (!ETH_ADDR_RE.test(contract)) continue;
+        const contract = /^0x/.test(String(raw)) ? String(raw).toLowerCase() : String(raw);
+        if (!validContract(chain, contract)) continue;
         upsert.run(coin.id, chain, contract);
       }
     }
   }
   const total = db.prepare(`SELECT COUNT(*) n FROM token_contracts`).get().n;
-  logger.info('sync-contracts', `合约映射完成：${mapped}/${coins.length} 个币有 5 链合约，CoinGecko 写入 ${triplets} 个三元组，覆盖补丁新增 ${total - before} 个，总数 ${total}`);
+  logger.info('sync-contracts', `合约映射完成：${mapped}/${coins.length} 个币有合约映射（${Object.values(PLATFORM_MAP).length}+ 链），CoinGecko 写入 ${triplets} 个三元组，覆盖补丁新增 ${total - before} 个，总数 ${total}`);
 }
 
 main().catch(e => { logger.error('sync-contracts', String(e && e.stack || e)); process.exit(1); });
