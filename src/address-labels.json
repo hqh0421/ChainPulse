@@ -3823,5 +3823,25 @@
       "type": "exchange",
       "note": "链上验证：nonce=12704 · USDT 0 / USDC 0（ethereum）"
     }
+  },
+  "bitcoin": {
+    "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo": {
+      "label": "Binance Cold #1",
+      "entity": "Binance",
+      "type": "exchange-cold",
+      "note": "全球最大 BTC 单地址 ~248K BTC · Binance 2022 PoR 官方披露 · 2026-09-28 收录"
+    },
+    "bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97": {
+      "label": "Bitfinex Cold",
+      "entity": "Bitfinex",
+      "type": "exchange-cold",
+      "note": "~156K BTC · BitInfoCharts/社区公认 Bitfinex 冷钱包 · 2026-09-28 收录"
+    },
+    "1P5ZEDWTKTFGxQjZphgWPQUpe554WKDfHQ": {
+      "label": "BitMEX Cold",
+      "entity": "BitMEX",
+      "type": "exchange-cold",
+      "note": "BitMEX 2019 Prove-the-Keys 官方公开冷钱包 · 2026-09-28 收录"
+    }
   }
 }

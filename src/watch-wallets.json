@@ -9,5 +9,10 @@
   },
   "bsc": {
     "0x8894e0a0c962cb723c1976a4421c95949be2d4e3": "Binance BSC 热钱包"
+  },
+  "bitcoin": {
+    "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo": "Binance 冷钱包①",
+    "bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97": "Bitfinex 冷钱包",
+    "1P5ZEDWTKTFGxQjZphgWPQUpe554WKDfHQ": "BitMEX 冷钱包"
   }
 }

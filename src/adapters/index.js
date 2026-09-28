@@ -3,8 +3,9 @@
 const evm = require('./evm');
 const tron = require('./tron');
 const solana = require('./solana');
+const btc = require('./btc');
 
-const ADAPTERS = [evm, tron, solana];
+const ADAPTERS = [evm, tron, solana, btc];
 
 /** 按链名解析适配器；未注册返回 null（编排层跳过并告警） */
 function getAdapter(chain) {

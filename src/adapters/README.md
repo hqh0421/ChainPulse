@@ -8,8 +8,11 @@
 ```
 src/adapters/
 ├── README.md    # 本文件：契约 + 接入指南
-├── index.js     # 注册表：getAdapter(chain) / CHAIN_LABEL 聚合
-└── evm.js       # EVM 适配器（ethereum/bsc/arbitrum/base/polygon）
+├── index.js     # 注册表：getAdapter(chain) / CHAIN_LABEL 聚合 / anyAdapterReady()
+├── evm.js       # EVM 适配器（ethereum/bsc/arbitrum/base/polygon）
+├── tron.js      # Tron（TronGrid v1 事件，时间游标）
+├── solana.js    # Solana（Helius Enhanced，key 门控）
+└── btc.js       # Bitcoin（mempool.space 地址流专项）
 ```
 
 分层约定：
@@ -49,19 +52,29 @@ module.exports = {
 | `fromBlock, toBlock` | 约定扫描 `(fromBlock, toBlock]` |
 | `maxPages` | 单轮翻页/扫块上限（防刷爆，编排层配置） |
 | `priceUsd, minUsdFloor` | **性能提示**：适配器可用它预过滤小单（如 RPC 路径省时间戳回查），正确性过滤始终在编排层 `processTx` |
+| `fromTime` | 游标时间（cursor_time）：时间索引型链（tron/solana）用作窗口起点，返回 lastTime 回写游标；块索引链忽略 |
+| `addresses` | 地址驱动型适配器（btc）专用：编排层传入 LABELS+WATCH 中该链全部地址 |
+
+## 已实现适配器要点
+
+| 适配器 | 链 | 数据源 | 光标语义 | 备注 |
+|---|---|---|---|---|
+| `evm` | ethereum/bsc/arbitrum/base/polygon | Etherscan tokentx + getLogs 兜底 | 块号 | 主链路 + RPC 兜底切换由编排层按 fail_count 决策 |
+| `tron` | tron | TronGrid v1 events（confirmed） | 时间（cursor_time） | hex20→base58 转换；时间过滤块级粒度，边界块重取靠 DB 幂等；无 key 可用（TRONGRID_API_KEY 提额） |
+| `solana` | solana | Helius Enhanced `/v0/addresses/{mint}/transactions` | slot + 时间 | 公共 RPC 无 SPL 全量转账索引，HELIUS_API_KEY 必需（免费 1M credits/月），无 key 自动跳过该链 |
+| `btc` | bitcoin | mempool.space Esplora 地址交易 | 块高（地址驱动） | 不扫全网：只盯 WATCH/标签名单 BTC 大户（交易所冷钱包）；多输入取首输入地址简化；地址接口限最近 ~25 笔确认 |
 
 ## 接入新链 checklist
 
 1. 写 `adapters/<chain>.js` 实现上述契约（复用/新建 `lib/` 协议客户端）
 2. 在 `index.js` 的 `ADAPTERS` 注册
 3. `CHAIN_LABEL` 自动并入——`address-labels.json` / `watch-wallets.json` 的 `"*"` 通配即对新链生效；按链写的话直接加对应链名节点
-4. 注意各链地址格式不同：`address-labels.json` 加载层的 `ADDR_RE`（目前 0x40 位十六进制）需为新链放宽（见 collect-whales.js）
+4. 地址格式：`collect-whales.js` 的 `ADDR_OK`/`normAddr` 已支持 EVM/Tron/BTC/Solana；新格式需在此扩展（注意 base58/bech32 大小写敏感，勿小写化）
+5. `sync-contracts.js`：`PLATFORM_MAP` 加 CoinGecko 平台名映射 + `CHAIN_ADDR_RE` 加地址校验（BTC 类无合约链用 'native' 哨兵，见 contract-overrides.json）
 
-## 接入路线（03 方案 V2.2，按性价比排序）
+## 后续候选
 
-| 适配器 | 数据源 | 形态差异要点 |
-|---|---|---|
-| `evm-native`（或并入 evm.js） | Etherscan `account/txlist` | 原生币（ETH/BNB/POL）无事件日志，走账户交易索引；contract 为 null |
-| `tron.js` | TronGrid HTTP API（免费 key） | 账户模型，TRC-20 Transfer 事件与 EVM 几乎同构，成本最低的非 EVM 链 |
-| `solana.js` | 公共 RPC `getSignaturesForAddress`+`getTransaction`，或 Helius 免费档 | Instruction 模型：解析 SPL Token Transfer/TransferChecked 指令；地址 base58、无 0x |
-| `bitcoin.js` | mempool.space / Blockstream REST（免费无 key） | UTXO 模型：无 Token 概念，做"交易所地址流 + 超大额 tx"专项，transfers 表 contract 置 null 可装下 |
+- Tron 原生 TRX 转账（/v1/accounts/{addr}/transactions，同地址流思路）
+- evm 原生币转账（Etherscan account/txlist）——ETH/BNB/POL 大额搬运仍是盲区
+- TON / Sui / Aptos / Cosmos：暂无需求驱动，待 Top300 占比与数据源成熟度评估
+

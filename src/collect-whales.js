@@ -147,6 +147,14 @@ function processTx(pair, t) {
   return { level, ev, watchEv };
 }
 
+/** 地址驱动型适配器（如 btc）的监控地址：LABELS + WATCH 中该链全部地址 */
+function chainAddresses(chain) {
+  const s = new Set();
+  for (const k of LABELS.keys()) if (k.startsWith(chain + ':')) s.add(k.slice(chain.length + 1));
+  for (const k of WATCH.keys()) if (k.startsWith(chain + ':')) s.add(k.slice(chain.length + 1));
+  return [...s];
+}
+
 /** 单 (链,合约) 采集：适配器取数 → 学习精数回填 → processTx 过滤分级入库 → 单对汇总
  *  fromTime：游标时间（Tron 类时间索引链用作窗口起点，EVM 忽略） */
 async function collectPair(adapter, pair, startFrom, latest, useRpc, fromTime) {
@@ -157,6 +165,7 @@ async function collectPair(adapter, pair, startFrom, latest, useRpc, fromTime) {
     minUsdFloor: Math.min(WHALE_MIN_USD, WATCH_MIN_USD),   // 预过滤下限（性能提示；关注钱包低门槛转账靠它保留）
     forceRpc: useRpc,
     fromTime,
+    addresses: adapter.addressDriven ? chainAddresses(pair.chain) : undefined,
   });
   const out = { ok: r.ok, reason: r.reason, complete: r.complete, lastBlock: r.lastBlock, lastTime: r.lastTime, scanned: 0, inserted: 0, events: [], watchEvents: [], byLevel: {} };
   if (!r.ok) return out;
