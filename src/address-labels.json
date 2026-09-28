@@ -3006,6 +3006,11 @@
       "entity": null,
       "type": "bridge",
       "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x00acd5005200e7009beb000000e35e1e002b5565": {
+      "label": "ETH 高频合约①",
+      "type": "contract",
+      "note": "21.5KB 合约 · 稳定币持仓≈0 · 2026-09-28 链上探测"
     }
   },
   "bsc": {
@@ -3776,6 +3781,21 @@
       "entity": "Aerodrome",
       "type": "dex",
       "note": "Aerodrome Slipstream 0.05% 池（WETH/USDC，TVL ~$7M）· GeckoTerminal 确认"
+    },
+    "0x61040e143a77f165ba44543af4a079f2c809d14b": {
+      "label": "Base 高频合约①",
+      "type": "contract",
+      "note": "130B 代理合约 · USDC ~75万 · 2026-09-28 链上探测"
+    },
+    "0xb2cc224c1c9fee385f8ad6a55b4d94e92359dc59": {
+      "label": "Base: WETH/USDC Pool",
+      "type": "dex",
+      "note": "WETH/USDC 流动性池 · USDC ~290万 · token0/token1 探测确认 · 2026-09-28"
+    },
+    "0xb093da272a66d47b7445ca389cebdc6d3ac7753d": {
+      "label": "Base 高频合约②",
+      "type": "contract",
+      "note": "352B 小型合约 · USDC ~49万 · 2026-09-28 链上探测"
     }
   },
   "*": {
