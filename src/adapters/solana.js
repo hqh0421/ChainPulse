@@ -2,8 +2,9 @@
 /** Solana 链适配器（solana）
  *  前置：公共 RPC 没有"某 SPL Token 全量转账"的索引（mint 账户只见 mint/burn，普通转账发生在
  *        token 账户上），扫块解析在免费额度内不可行——故走 Helius Enhanced API（免费注册，1M credits/月）。
- *  取数：GET /v0/addresses/{mint}/transactions?type=TRANSFER（按时间倒序翻页 before=signature），
- *        解析 tokenTransfers 中命中本 mint 的记录；精数经 /v0/assets/{mint} 的 token_info 学习。
+ *  取数：GET /v0/addresses/{mint}/transactions（按时间倒序翻页 before=signature）。注意该查询以地址为锚
+ *        但不按 mint 过滤（混有 wSOL/其他代币腿），逐条 tokenTransfers 按 mint 精确匹配后输出；
+ *        精数经 getAccountInfo 读 SPL Mint 布局第 44 字节（DAS /v0/assets 对同质化代币不可用）。
  *  最新块：有 key 走 Helius RPC，无 key 走公共 RPC getBlockHeight（用于调度健康检查）。
  *  光标语义：slot（block_number）+ cursor_time 双轨； transfers.value_raw 优先 rawTokenAmount（整数原值）。
  *  契约见 ./README.md。HELIUS_API_KEY 未配置时 hasCredentials()=false，编排层自动跳过该链。
@@ -50,14 +51,16 @@ async function latestBlock() {
   return r.ok ? Number(r.result) || null : null;
 }
 
-/** 精数学习：DAS asset API 的 token_info.decimals */
+/** 精数学习：getAccountInfo 读 SPL Mint 账户第 44 字节（decimals，u8）——DAS /v0/assets 对同质化代币报错，不可用 */
 async function learnDecimals(mint) {
-  const url = `https://api.helius.xyz/v0/assets/${mint}?api-key=${apiKey()}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-  if (!res.ok) return null;
-  const d = await res.json().catch(() => null);
-  const n = Number(d?.token_info?.decimals);
-  return n >= 0 && n <= 12 ? n : null;
+  const r = await rpcCall('getAccountInfo', [mint, { encoding: 'base64' }]);
+  if (!r.ok || !r.result?.value?.data) return null;
+  try {
+    const raw = Buffer.from(r.result.value.data[0], 'base64');
+    if (raw.length < 45) return null;
+    const n = raw[44];
+    return n >= 0 && n <= 12 ? n : null;
+  } catch (e) { return null; }
 }
 
 /** 单条 token transfer → 统一行；value_raw 尽量取整数原值（rawTokenAmount），否则由十进制值还原 */
@@ -78,8 +81,9 @@ function toRow(tt, tx, dec, symbol, floor, priceUsd) {
     tx_hash: String(tx.signature || '').toLowerCase(),
     block_number: Number(tx.slot || 0),
     block_time: new Date(Number(tx.timestamp) * 1000).toISOString(),
-    from_addr: tt.fromUserAccount || null,
-    to_addr: tt.toUserAccount || null,
+    // 用户账户可能为 null（部分 CPI 不解析归属）：回退到 token 账户地址（同为真实链上地址）
+    from_addr: tt.fromUserAccount || tt.fromTokenAccount || null,
+    to_addr: tt.toUserAccount || tt.toTokenAccount || null,
     value_raw: valueRaw,
     decimals: dec,
     symbol: tt.tokenSymbol || symbol || null,
@@ -107,9 +111,12 @@ async function fetchTransfers(opts) {
   const transfers = [];
   let lastBlock = opts.fromBlock || 0, lastTime = new Date(fromTime).toISOString();
   let before = null, pages = 0, complete = false;
-  const maxPages = Math.max(opts.maxPages || 3, 1) * 2;   // Helius 100 行/页（EVM 1000 行），页数等比放宽
-  while (pages < maxPages) {
-    const q = new URLSearchParams({ 'api-key': apiKey(), type: 'TRANSFER', limit: String(ROWS_PER_PAGE) });
+  // 页预算：地址锚定查询混有大量非目标代币行（实测 ~40% 命中），USDC/USDT 类超热 mint 需要更深的
+  // 倒序切片才能覆盖到 ≥$100K 转账；SOLANA_MAX_PAGES 可覆盖（默认 20 页 = 2000 条/对/轮）
+  const budget = Number(process.env.SOLANA_MAX_PAGES) || Math.max((opts.maxPages || 3) * 6, 20);
+  while (pages < budget) {
+    // 不带 type 过滤：地址锚定查询会混入 wSOL/其他代币/无转账行，mint 精确过滤在下方客户端完成
+    const q = new URLSearchParams({ 'api-key': apiKey(), limit: String(ROWS_PER_PAGE) });
     if (before) q.set('before', before);
     const res = await fetch(`https://api.helius.xyz/v0/addresses/${mint}/transactions?${q}`, { signal: AbortSignal.timeout(30000) });
     if (res.status === 429) return { ok: false, reason: 'helius 429 限流（credits 不足或速率超限）' };
@@ -123,7 +130,7 @@ async function fetchTransfers(opts) {
       for (const tt of tx.tokenTransfers || []) {
         if (tt.mint && tt.mint !== mint) continue;
         const row = toRow(tt, tx, useDec, opts.symbol, floor, opts.priceUsd);
-        if (!row) continue;
+        if (!row || !row.from_addr || !row.to_addr) continue;   // 双端地址缺失（极端 CPI）无法入库
         lastBlock = Math.max(lastBlock, row.block_number);
         lastTime = row.block_time;
         transfers.push(row);
