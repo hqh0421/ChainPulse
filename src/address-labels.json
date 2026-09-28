@@ -1,13 +1,3807 @@
 {
-  "_说明": "地址标签种子（A 路线）：collect-whales 启动时幂等写入 address_labels 表。全部地址经链上稳定币持仓交叉验证（2026-09-27，VPS RPC balanceOf）。type: exchange=交易所热钱包 / issuer=发币方金库。补充地址直接加对应链的节点下，下轮采集生效；零地址(铸造/销毁)由前端自动标注，无需在此维护。",
+  "_说明": "地址标签种子（A 路线）：collect-whales 启动时幂等写入 address_labels 表。来源与验证：① 2026-09-27 手工种子（USDT 持仓交叉验证）；② 2026-09-28 etherscan-labels 数据集扩充（jsDelivr 抓取）+ 链上验证（getCode/nonce/USDT·USDC balanceOf，见 docs/技术/05）。type: exchange=交易所热钱包（参与 KPI 交易所流向统计）/ exchange-cold=冷钱包 / issuer=发币方金库 / bridge=桥合约 / defi=协议合约 / dex=AMM 池 / contract=其他合约。多链活跃同一地址用 \"*\" 通配键。零地址(铸造/销毁)由前端自动标注。",
   "ethereum": {
-    "0x28c6c06298d514db089934071355e5743bf21d60": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "热钱包14 · USDT 持仓 ~1.2B" },
-    "0xdfd5293d8e347dfe59e90efd55b2956a1343963d": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "热钱包16 · USDT ~59M" },
-    "0x21a31ee1afc51d94c2efccaa2092ad1028285549": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "热钱包15 · USDT ~55M" },
-    "0xf89d7b9c864f589bbf53a82105107622b35eaa40": { "label": "Bybit", "entity": "Bybit", "type": "exchange", "note": "热钱包 · USDT ~65M" },
-    "0x5754284f345afc66a98fbb0a0afe71e0f007b949": { "label": "Tether Treasury", "entity": "Tether", "type": "issuer", "note": "Tether 金库 · USDT ~1.8B（增发/销毁中转）" }
+    "0x8ed95d1746bf1e4dab58d8ed4724f1ef95b20db0": {
+      "label": "0x: Erc20 Bridge Proxy",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x0ac2d6f5f5afc669d3ca38f830dad2b4f238ad3f": {
+      "label": "0x: Eth2Dai Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa6baaed2053058a3c8f11e0c7a9716304454b09e": {
+      "label": "0x: Uniswap Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x96e471b5945373de238963b4e032d3574be4d195": {
+      "label": "0xHabitat: Rollup Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x43298f9f91a4545df64748e78a2c777c580573d6": {
+      "label": "Across Protocol: Badger Bridge Pool",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x30b44c676a05f1264d1de9cc31db5f2a945186b6": {
+      "label": "Across Protocol: Bridge Admin",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xdfe0ec39291e3b60aca122908f86809c9ee64e90": {
+      "label": "Across Protocol: UMA Bridge Pool",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x256c8919ce1ab0e33974cf6aa9c71561ef3017b6": {
+      "label": "Across Protocol: USDC Bridge Pool",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x02fbb64517e1c6ed69a6faa3abf37db0482f1152": {
+      "label": "Across Protocol: WBTC Bridge Pool",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x7355efc63ae731f584380a9838292c7046c1e433": {
+      "label": "Across Protocol: WETH Bridge Pool",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xbbbd1bbb4f9b936c3604906d7592a644071de884": {
+      "label": "Allbridge: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x23122da8c581aa7e0d07a36ff1f16f799650232f": {
+      "label": "Arbitrum Nova: L1 Arb-Custom Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xb2535b988dce19f9d71dfb22db6da744acac21bf": {
+      "label": "Arbitrum Nova: L1 ERC20 Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc840838bc438d73c16c2f8b22d2ce3669963cd48": {
+      "label": "Arbitrum Nova: L1 Gateway Router",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe4e2121b479017955be0b175305b35f312330bae": {
+      "label": "Arbitrum Nova: L1 WETH Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xcee284f754e854890e311e3280b767f80797180d": {
+      "label": "Arbitrum One: L1 Arb - Custom Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd3b5b60020504bc3489d6949d545893982ba3011": {
+      "label": "Arbitrum One: L1 DAI Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa3a7b6f88361f48403514059f1f16c8e78d60eec": {
+      "label": "Arbitrum One: L1 ERC20 Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x72ce9c846789fdb6fc1f34ac4ad25dd9ef7031ef": {
+      "label": "Arbitrum One: L1 Gateway Router",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd92023e9d9911199a6711321d1277285e6d4e2db": {
+      "label": "Arbitrum One: Wrapped Ether Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x8315177ab297ba92a06054ce80a67ed4dbd7ed3a": {
+      "label": "Arbitrum: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe5896783a2f463446e1f624e64aa6836be4c6f58": {
+      "label": "Arbitrum: Challenge Manager",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa10c7ce4b876998858b1a9e12b10092229539400": {
+      "label": "Arbitrum: DAI L1 Escrow",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4dbd4fc535ac27206064b68ffcf827b0a60bab3f": {
+      "label": "Arbitrum: Delayed Inbox",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x667e23abd27e623c11d4cc00ca3ec4d0bd63337a": {
+      "label": "Arbitrum: Outbox",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x0b9857ae2d4a3dbe74ffe1d7df045bb7f96e4840": {
+      "label": "Arbitrum: Outbox 4",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x14797f5432f699cb4d4db04df599b74952d78d7b": {
+      "label": "Arbitrum: Outbox Entry",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x1c479675ad559dc151f6ec7ed3fbf8cee79582b6": {
+      "label": "Arbitrum: Sequencer Inbox",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xdac7bb7ce4ff441a235f08408e632fa1d799a147": {
+      "label": "Avalanche: Avalanche-Ethereum Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x8eb8a3b98659cce290402893d0123abb75e3ab28": {
+      "label": "Avalanche: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe78388b4ce79068e89bf8aa7f218ef6b9ab0e9d0": {
+      "label": "Avalanche: Old Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x1a2a1c938ce3ec39b6d47113c7955baa9dd454f2": {
+      "label": "Axie Infinity: Ronin Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x64192819ac13ef72bf6b5ae239ac672b43a9af08": {
+      "label": "Axie Infinity: Ronin Bridge V2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x92dbd8e0a46edd62aa42d1f7902d0e496bddc15a": {
+      "label": "Azbit",
+      "entity": "Azbit",
+      "type": "exchange",
+      "note": "链上验证：nonce=3126 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x737901bea3eeb88459df9ef1be8ff3ae1b42a2ba": {
+      "label": "Aztec: Private Rollup Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf78765bd14b4e8527d9e4e5c5a5c11a44ad12f47": {
+      "label": "Biconomy: Hyphen Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3f5ce5fbfe3e9af3971dd833d26ba9b5c936f0be": {
+      "label": "Binance",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=7736400 · USDT 495 / USDC 4K（ethereum）"
+    },
+    "0x85b931a32a0725be14285b66f1a22178c672d69b": {
+      "label": "Binance 10",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=1220768 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x708396f17127c42383e3b9014072679b2f60b82f": {
+      "label": "Binance 11",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=1239178 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe0f0cfde7ee664943906f17f7f14342e76a5cec7": {
+      "label": "Binance 12",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=551579 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x8f22f2063d253846b53609231ed80fa571bc0c8f": {
+      "label": "Binance 13",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=544993 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x28c6c06298d514db089934071355e5743bf21d60": {
+      "label": "Binance 14",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=18476066 · USDT 1181.6M / USDC 52K（ethereum）"
+    },
+    "0x21a31ee1afc51d94c2efccaa2092ad1028285549": {
+      "label": "Binance 15",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=16011167 · USDT 55.0M / USDC 2K（ethereum）"
+    },
+    "0xdfd5293d8e347dfe59e90efd55b2956a1343963d": {
+      "label": "Binance 16",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=15414770 · USDT 73.2M / USDC 1K（ethereum）"
+    },
+    "0x56eddb7aa87536c09ccc2793473599fd21a8b17f": {
+      "label": "Binance 17",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=10354506 · USDT 63.6M / USDC 403（ethereum）"
+    },
+    "0x9696f59e4d72e237be84ffd425dcad154bf96976": {
+      "label": "Binance 18",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=10086498 · USDT 76.9M / USDC 1K（ethereum）"
+    },
+    "0x4d9ff50ef4da947364bb9650892b2554e7be5e2b": {
+      "label": "Binance 19",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=1991625 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd551234ae421e3bcba99a0da6d736074f22192ff": {
+      "label": "Binance 2",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=4973908 · USDT 23 / USDC 1（ethereum）"
+    },
+    "0x4976a4a02f38326660d17bf34b431dc6e2eb2327": {
+      "label": "Binance 20",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=5944749 · USDT 0 / USDC 302（ethereum）"
+    },
+    "0xd88b55467f58af508dbfdc597e8ebd2ad2de49b3": {
+      "label": "Binance 21",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=7 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x7dfe9a368b6cf0c0309b763bb8d16da326e8f46e": {
+      "label": "Binance 22",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=420 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x345d8e3a1f62ee6b1d483890976fd66168e390f2": {
+      "label": "Binance 23",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=24927 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc3c8e0a39769e2308869f7461364ca48155d1d9e": {
+      "label": "Binance 24",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=4091 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2e581a5ae722207aa59acd3939771e7c7052dd3d": {
+      "label": "Binance 25",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=61 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x44592b81c05b4c35efb8424eb9d62538b949ebbf": {
+      "label": "Binance 26",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=125 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa344c7ada83113b3b56941f6e85bf2eb425949f3": {
+      "label": "Binance 27",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=22 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5a52e96bacdabb82fd05763e25335261b270efcb": {
+      "label": "Binance 28",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=5504 · USDT 3353.0M / USDC 0（ethereum）"
+    },
+    "0x06a0048079ec6571cd1b537418869cde6191d42d": {
+      "label": "Binance 29",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=3 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x564286362092d8e7936f0549571a803b203aaced": {
+      "label": "Binance 3",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=4862189 · USDT 43 / USDC 0（ethereum）"
+    },
+    "0x892e9e24aea3f27f4c6e9360e312cce93cc98ebe": {
+      "label": "Binance 30",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=28887 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x00799bbc833d5b168f0410312d2a8fd9e0e3079c": {
+      "label": "Binance 31",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=8299 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x141fef8cd8397a390afe94846c8bd6f4ab981c48": {
+      "label": "Binance 32",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=16239 · USDT 0 / USDC 1K（ethereum）"
+    },
+    "0x50d669f43b484166680ecc3670e4766cdb0945ce": {
+      "label": "Binance 33",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=16 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2f7e209e0f5f645c7612d7610193fe268f118b28": {
+      "label": "Binance 34",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=6 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd9d93951896b4ef97d251334ef2a0e39f6f6d7d7": {
+      "label": "Binance 35",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=9 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x19184ab45c40c2920b0e0e31413b9434abd243ed": {
+      "label": "Binance 39",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=272 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0681d8db095565fe8a346fa0277bffde9c0edbbf": {
+      "label": "Binance 4",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=4944002 · USDT 30 / USDC 0（ethereum）"
+    },
+    "0x294b9b133ca7bc8ed2cdd03ba661a4c6d3a834d9": {
+      "label": "Binance 41",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=2721 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5d7f34372fa8708e09689d400a613eee67f75543": {
+      "label": "Binance 42",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=2900 · USDT 2.7M / USDC 47K（ethereum）"
+    },
+    "0xfe9e8709d3215310075d67e3ed32a380ccf451c8": {
+      "label": "Binance 5",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=503 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x4e9ce36e442e55ecd9025b9a6e0d88485d628a67": {
+      "label": "Binance 6",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=333 · USDT 18 / USDC 43（ethereum）"
+    },
+    "0xbe0eb53f46cd790cd13851d5eff43d12404d33e8": {
+      "label": "Binance 7",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=1076 · USDT 0 / USDC 13（ethereum）"
+    },
+    "0x001866ae5b3de6caa5a51543fd9fb64f524f5478": {
+      "label": "Binance 9",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=2684 · USDT 150 / USDC 0（ethereum）"
+    },
+    "0x8b99f3660622e21f2910ecca7fbe51d654a1517d": {
+      "label": "Binance Charity",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=32 · USDT 11 / USDC 5（ethereum）"
+    },
+    "0xab83d182f3485cf1d6ccdd34c7cfef95b4c08da4": {
+      "label": "Binance JEX",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=14012 · USDT 117K / USDC 0（ethereum）"
+    },
+    "0xc365c3315cf926351ccaf13fa7d19c8c4058c8e1": {
+      "label": "Binance Pool",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=148 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x61189da79177950a7272c88c6058b96d4bcd6be2": {
+      "label": "Binance US",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=259005 · USDT 189 / USDC 7（ethereum）"
+    },
+    "0x4fabb145d64652a948d72533023f6e7a623c7c53": {
+      "label": "Binance USD",
+      "entity": "Binance",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xee62cbab44113b3d72cdc94980953c0b1a4f4d47": {
+      "label": "Binance: AE Token Swap",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=7 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc9a2c4868f0f96faaa739b59934dc9cb304112ec": {
+      "label": "Binance: BGBP Token",
+      "entity": "Binance",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x47ac0fb4f2d84898e4d9e7b4dab3c24507a6d503": {
+      "label": "Binance: Binance-Peg Tokens",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=97 · USDT 9185.0M / USDC 0（ethereum）"
+    },
+    "0xb8c77482e45f1f44de1745f52c74426c631bdd52": {
+      "label": "Binance: BNB Token",
+      "entity": "Binance",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x0b95993a39a363d99280ac950f5e4536ab5c5566": {
+      "label": "Binance: Contract",
+      "entity": "Binance",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x1074253202528777561f83817d413e91bfa671d4": {
+      "label": "Binance: Deployer 3",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=6 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x170c7c38419767816cc7ec519da67d1a4dc43826": {
+      "label": "Binance: Deposit 1",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=32 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x9430801ebaf509ad49202aabc5f5bc6fd8a3daf8": {
+      "label": "Binance: Deposit Funder",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=3852433 · USDT 386 / USDC 0（ethereum）"
+    },
+    "0x8f80c66c70cbc52009babb04c1cadf9b40109289": {
+      "label": "Binance: Deposit Funder 2",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=119095 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9": {
+      "label": "Binance: Deposit Funder 3",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=111186 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2f47a1c2db4a3b78cda44eade915c3b19107ddcc": {
+      "label": "Binance: Eth2 Depositor",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=1001 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xbdd75a97c29294ff805fb2fee65abd99492b32a8": {
+      "label": "Binance: Eth2 Depositor 2",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=99751 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x043a80999cee3711d372fb878768909fbe7f71e6": {
+      "label": "Binance: Industry Recovery Initiative",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=3 · USDT 9 / USDC 0（ethereum）"
+    },
+    "0x1151314c646ce4e0efd76d1af4760ae66a9fe30f": {
+      "label": "Bitfinex 1",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=391299 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x36a85757645e8e8aec062a1dee289c7d615901ca": {
+      "label": "Bitfinex 10",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=18 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc56fefd1028b0534bfadcdb580d3519b5586246e": {
+      "label": "Bitfinex 11",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0b73f67a49273fc4b9a65dbd25d7d0918e734e63": {
+      "label": "Bitfinex 12",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x482f02e8bc15b5eabc52c6497b425b3ca3c821e8": {
+      "label": "Bitfinex 13",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=11 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe92d1a43df510f82c66382592a047d288f85226f": {
+      "label": "Bitfinex 19",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x742d35cc6634c0532925a3b844bc454e4438f44e": {
+      "label": "Bitfinex 2",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=3034 · USDT 84.1M / USDC 17.6M（ethereum）"
+    },
+    "0x8103683202aa8da10536036edef04cdd865c225e": {
+      "label": "Bitfinex 20",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xdcd0272462140d0a3ced6c4bf970c7641f08cd2c": {
+      "label": "Bitfinex 4",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=10 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x1b29dd8ff0eb3240238bf97cafd6edea05d5ba82": {
+      "label": "Bitfinex 6",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=12 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x30a2ebf10f34c6c4874b0bdd5740690fd2f3b70c": {
+      "label": "Bitfinex 7",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=4 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x3f7e77b627676763997344a1ad71acb765fc8ac5": {
+      "label": "Bitfinex 8",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=10 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x59448fe20378357f206880c58068f095ae63d5a5": {
+      "label": "Bitfinex 9",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x7727e5113d1d161373623e5f49fd568b4f543a9e": {
+      "label": "Bitfinex: Contract 1",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x0e55c54249f25f70d519b7fb1c20e3331e7ba76d": {
+      "label": "Bitfinex: Contract 2",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x5dbdebcae07cc958ba5290ff9deaae554e29e7b4": {
+      "label": "Bitfinex: Deployer 1",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=3 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2ee3b2df6534abc759ffe994f7b8dcdfaa02cd31": {
+      "label": "Bitfinex: Deployer 2",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=6 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe1f3c653248de6894d683cb2f10de7ca2253046f": {
+      "label": "Bitfinex: Deployer 3",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1854 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2903cadbe271e057edef157340b52a5898d7424f": {
+      "label": "Bitfinex: Deployer 4",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=53 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x36928500bc1dcd7af6a2b4008875cc336b927d57": {
+      "label": "Bitfinex: Deployer 5",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=116 · USDT 2K / USDC 25（ethereum）"
+    },
+    "0x14d06788090769f669427b6aea1c0240d2321f34": {
+      "label": "Bitfinex: Deployer 6",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec": {
+      "label": "Bitfinex: Hot Wallet",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=485593 · USDT 40.0M / USDC 3.6M（ethereum）"
+    },
+    "0x2af5d2ad76741191d15dfe7bf6ac92d4bd912ca3": {
+      "label": "Bitfinex: LEO Token",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xab7c74abc0c4d48d1bdad5dcb26153fc8780f83e": {
+      "label": "Bitfinex: MultiSig 1",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828": {
+      "label": "Bitfinex: MultiSig 2",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xc61b9bb3a7a0767e3179713f3a5c7a9aedce193c": {
+      "label": "Bitfinex: MultiSig 3",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xcafb10ee663f465f9d10588ac44ed20ed608c11e": {
+      "label": "Bitfinex: Old Address 1",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=826 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x7180eb39a6264938fdb3effd7341c4727c382153": {
+      "label": "Bitfinex: Old Address 2",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=7874 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x69c6dcc8f83b196605fa1076897af0e7e2b6b044": {
+      "label": "Bitfinex: Old Contract 1",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x8d5a41e85f4ce2433beef476305d307b9205d98d": {
+      "label": "Bitfinex: Old Contract 2",
+      "entity": "Bitfinex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x88d34944cf554e9cccf4a24292d891f620e9c94f": {
+      "label": "Bithumb 1",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=471 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x186549a4ae594fc1f70ba4cffdac714b405be3f9": {
+      "label": "Bithumb 10",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=5 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd273bd546b11bd60214a2f9d71f22a088aafe31b": {
+      "label": "Bithumb 11",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=3 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x558553d54183a8542f7832742e7b4ba9c33aa1e6": {
+      "label": "Bithumb 12",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=15 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x3052cd6bf951449a984fe4b5a38b46aef9455c8e": {
+      "label": "Bithumb 2",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=110099 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2140efd7ba31169c69dfff6cdc66c542f0211825": {
+      "label": "Bithumb 3",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=1404 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa0ff1e0f30b5dda2dc01e7e828290bc72b71e57d": {
+      "label": "Bithumb 4",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=7 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc1da8f69e4881efe341600620268934ef01a3e63": {
+      "label": "Bithumb 5",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=1270 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xb4460b75254ce0563bb68ec219208344c7ea838c": {
+      "label": "Bithumb 6",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=876 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x15878e87c685f866edfaf454be6dc06fa517b35b": {
+      "label": "Bithumb 7",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=1695 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x31d03f07178bcd74f9099afebd23b0ae30184ab5": {
+      "label": "Bithumb 8",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=1306 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xed48dc0628789c2956b1e41726d062a86ec45bff": {
+      "label": "Bithumb 9",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=1486 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x3fbe1f8fc5ddb27d428aa60f661eaaab0d2000ce": {
+      "label": "Bithumb: Contract 1",
+      "entity": "Bithumb",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x03599a2429871e6be1b154fb9c24691f9d301865": {
+      "label": "Bithumb: Deposit Funder",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=1003819 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xbb5a0408fa54287b9074a2f47ab54c855e95ef82": {
+      "label": "Bithumb: Old Address 1",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=29294 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5521a68d4f8253fc44bfb1490249369b3e299a4a": {
+      "label": "Bithumb: Old Address 2",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=66465 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x8fa8af91c675452200e49b4683a33ca2e1a34e42": {
+      "label": "Bithumb: Old Address 3",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=43381 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x3b83cd1a8e516b6eb9f1af992e9354b15a6f9672": {
+      "label": "Bithumb: Old Address 4",
+      "entity": "Bithumb",
+      "type": "exchange",
+      "note": "链上验证：nonce=23661 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x3d1d8a1d418220fd53c18744d44c182c46f47468": {
+      "label": "Bitkub: Hot Wallet 2",
+      "entity": "Bitkub",
+      "type": "exchange",
+      "note": "链上验证：nonce=196593 · USDT 2.0M / USDC 0（ethereum）"
+    },
+    "0x59e0cda5922efba00a57794faf09bf6252d64126": {
+      "label": "Bitkub: Hot Wallet 3",
+      "entity": "Bitkub",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x1579b5f6582c7a04f5ffeec683c13008c4b0a520": {
+      "label": "Bitkub: Hot Wallet 4",
+      "entity": "Bitkub",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x00bdb5699745f5b860228c8f939abf1b9ae374ed": {
+      "label": "Bitstamp 1",
+      "entity": "Bitstamp",
+      "type": "exchange",
+      "note": "链上验证：nonce=2183959 · USDT 110 / USDC 352（ethereum）"
+    },
+    "0x1522900b6dafac587d499a862861c0869be6e428": {
+      "label": "Bitstamp 2",
+      "entity": "Bitstamp",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x9a9bed3eb03e386d66f8a29dc67dc29bbb1ccb72": {
+      "label": "Bitstamp 3",
+      "entity": "Bitstamp",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x059799f2261d37b829c2850cee67b5b975432271": {
+      "label": "Bitstamp 4",
+      "entity": "Bitstamp",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x4c766def136f59f6494f0969b1355882080cf8e0": {
+      "label": "Bitstamp 5",
+      "entity": "Bitstamp",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xc5b611f502a0dcf6c3188fd494061ae29b2baa4f": {
+      "label": "Bitstamp 6",
+      "entity": "Bitstamp",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x964771f6df31eea2d927fa71d7bd78e81bcdce05": {
+      "label": "Bitstamp: Contract 1",
+      "entity": "Bitstamp",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x538d72ded42a76a30f730292da939e0577f22f57": {
+      "label": "Bitstamp: Deployer",
+      "entity": "Bitstamp",
+      "type": "exchange",
+      "note": "链上验证：nonce=406611 · USDT 14 / USDC 0（ethereum）"
+    },
+    "0xfca70e67b3f93f679992cd36323eeb5a5370c8e4": {
+      "label": "Bitstamp: Old Address 1",
+      "entity": "Bitstamp",
+      "type": "exchange",
+      "note": "链上验证：nonce=59 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xecad1ab3464eccc7536af6afee414df873495616": {
+      "label": "BoringDAO: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf89d7b9c864f589bbf53a82105107622b35eaa40": {
+      "label": "Bybit",
+      "entity": "Bybit",
+      "type": "exchange",
+      "note": "热钱包 · USDT ~65M"
+    },
+    "0x841ce48f9446c8e281d3f1444cb859b4a6d0738c": {
+      "label": "Celer Network: cBridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc578cbaf5a411dfa9f0d227f97dadaa4074ad062": {
+      "label": "Celer Network: cBridge 2.0",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5427fefa711eff984124bfbb1ab6fbf5e3da1820": {
+      "label": "Celer Network: cBridge V2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf1c1413096ff2278c3df198a28f8d54e0369cf3a": {
+      "label": "Celo: ETH Helper",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x71660c4005ba85c37ccec55d0c4493e66fe775d3": {
+      "label": "Coinbase 1",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=1969572 · USDT 11 / USDC 0（ethereum）"
+    },
+    "0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43": {
+      "label": "Coinbase 10",
+      "entity": "Coinbase",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x77696bb39917c91a0c3908d577d5e322095425ca": {
+      "label": "Coinbase 11",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=1088724 · USDT 46 / USDC 50（ethereum）"
+    },
+    "0x7c195d981abfdc3ddecd2ca0fed0958430488e34": {
+      "label": "Coinbase 12",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=793226 · USDT 41 / USDC 2K（ethereum）"
+    },
+    "0x95a9bd206ae52c4ba8eecfc93d18eacdd41c88cc": {
+      "label": "Coinbase 13",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=1951959 · USDT 6K / USDC 6K（ethereum）"
+    },
+    "0xb739d0895772dbb71a89a3754a160269068f0d45": {
+      "label": "Coinbase 14",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=1209388 · USDT 609 / USDC 344（ethereum）"
+    },
+    "0x503828976d22510aad0201ac7ec88293211d23da": {
+      "label": "Coinbase 2",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=2521632 · USDT 1K / USDC 0（ethereum）"
+    },
+    "0xddfabcdc4d8ffc6d5beaf154f18b778f892a0740": {
+      "label": "Coinbase 3",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=7843716 · USDT 3K / USDC 310（ethereum）"
+    },
+    "0x3cd751e6b0078be393132286c442345e5dc49699": {
+      "label": "Coinbase 4",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=9544509 · USDT 0 / USDC 9K（ethereum）"
+    },
+    "0xb5d85cbf7cb3ee0d56b3bb207d5fc4b82f43f511": {
+      "label": "Coinbase 5",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=12120374 · USDT 5K / USDC 4K（ethereum）"
+    },
+    "0xeb2629a2734e272bcc07bda959863f316f4bd4cf": {
+      "label": "Coinbase 6",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=7318287 · USDT 1K / USDC 538（ethereum）"
+    },
+    "0xd688aea8f7d450909ade10c47faa95707b0682d9": {
+      "label": "Coinbase 7",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x02466e547bfdab679fc49e96bbfc62b9747d997c": {
+      "label": "Coinbase 8",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6b76f8b1e9e59913bfe758821887311ba1805cab": {
+      "label": "Coinbase 9",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=3 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xbe3c68821d585cf1552214897a1c091014b1eb0a": {
+      "label": "Coinbase: Account Blacklister",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=1110 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf6874c88757721a02f47592140905c4336dfbc61": {
+      "label": "Coinbase: Coinbase Commerce",
+      "entity": "Coinbase",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x881d4032abe4188e2237efcd27ab435e81fc6bb1": {
+      "label": "Coinbase: Commerce",
+      "entity": "Coinbase",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x6c8dd0e9cc58c07429e065178d88444b60e60b80": {
+      "label": "Coinbase: Commerce Fee",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=15548 · USDT 8 / USDC 0（ethereum）"
+    },
+    "0xbc8ec259e3026ae0d87bc442d034d6882ce4a35c": {
+      "label": "Coinbase: Commerce Fee 2",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=16619 · USDT 20 / USDC 66（ethereum）"
+    },
+    "0x02d24cab4f2c3bf6e6eb07ea07e45f96baccffe7": {
+      "label": "Coinbase: Commerce Fee 3",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=17246 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xce352e98934499be70f641353f16a47d9e1e3abd": {
+      "label": "Coinbase: Commerce Fee 4",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=12895 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x90e18a6920985dbacc3d76cf27a3f2131923c720": {
+      "label": "Coinbase: Commerce Fee 5",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=21397 · USDT 1 / USDC 0（ethereum）"
+    },
+    "0x4b23d52eff7c67f5992c2ab6d3f69b13a6a33561": {
+      "label": "Coinbase: Commerce Fee 6",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=18886 · USDT 1 / USDC 0（ethereum）"
+    },
+    "0xd2276af80582cac230edc4c42e9a9c096f3c09aa": {
+      "label": "Coinbase: Deposit 1",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=3 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa090e606e30bd747d4e6245a1517ebe430f0057e": {
+      "label": "Coinbase: Miscellaneous",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "链上验证：nonce=483541 · USDT 0 / USDC 1（ethereum）"
+    },
+    "0x000000000004444c5dc75cb358380d2e3de08a90": {
+      "label": "Coinbase: USDC Bulk Sender",
+      "entity": "Coinbase",
+      "type": "exchange",
+      "note": "合约 · USDT 71.9M / USDC 68.8M（2026-09-28 核验）· Etherscan 标签"
+    },
+    "0x74af8a878317e0f6e72e302fbcdf5f3009186398": {
+      "label": "Counterstake: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4add6ab943e7908bb51e7878755d0ca322c898d6": {
+      "label": "Counterstake: USDC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3be8a7d4aa3e9b723a718e1b83fe8a8b5c37871c": {
+      "label": "Counterstake: WBTC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x9008d19f58aabd9ed0d60971565aa8510560ab41": {
+      "label": "CoW Protocol: Settlement",
+      "entity": "CoW Protocol",
+      "type": "defi",
+      "note": "CoW 协议结算合约（吃单撮合池）· USDT/USDC 中转持仓已核验"
+    },
+    "0x43de2d77bf8027e25dbd179b491e8d64f38398aa": {
+      "label": "deBridgeGate",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd54f502e184b6b739d7d27a6410a67dc462d69c8": {
+      "label": "dYdX: L2 Perpetual Smart Contract",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x9280e0ffdfae4ec895fdf4d4978c9e1b869eb774": {
+      "label": "Evo DeFi: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x9a8c4bdcd75cfa1059a6e453ac5ce9d3f5c82a35": {
+      "label": "Fantom: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6880f6fd960d1581c2730a451a22eed1081cfd72": {
+      "label": "Fuel: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3014ca10b91cb3d0ad85fef7a3cb95bcac9c0f79": {
+      "label": "Fuse: Native Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x7793cd85c11a924478d358d49b05b37e91b5810f": {
+      "label": "Gate.io 2",
+      "entity": "Gate",
+      "type": "exchange",
+      "note": "链上验证：nonce=272 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x1c4b70a3968436b9a0a9cf5205c787eb81bb558c": {
+      "label": "Gate.io 3",
+      "entity": "Gate",
+      "type": "exchange",
+      "note": "链上验证：nonce=1659 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x234ee9e35f8e9749a002fc42970d570db716453b": {
+      "label": "Gate.io 4",
+      "entity": "Gate",
+      "type": "exchange",
+      "note": "链上验证：nonce=1176 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc882b111a75c0c657fc507c04fbfcd2cc984f071": {
+      "label": "Gate.io 5",
+      "entity": "Gate",
+      "type": "exchange",
+      "note": "链上验证：nonce=6385 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd793281182a0e3e023116004778f45c29fc14f19": {
+      "label": "Gate.io: Contract",
+      "entity": "Gate",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x6596da8b65995d5feacff8c2936f0b7a2051b0d0": {
+      "label": "Gate.io: Deposit Funder",
+      "entity": "Gate",
+      "type": "exchange",
+      "note": "链上验证：nonce=1239386 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd24400ae8bfebb18ca49be86258a3c749cf46853": {
+      "label": "Gemini",
+      "entity": "Gemini",
+      "type": "exchange",
+      "note": "链上验证：nonce=4524950 · USDT 98 / USDC 28K（ethereum）"
+    },
+    "0x6fc82a5fe25a5cdb58bc74600a40a69c065263f8": {
+      "label": "Gemini 2",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x61edcdf5bb737adffe5043706e7c5bb1f1a56eea": {
+      "label": "Gemini 3",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x5f65f7b609678448494de4c87521cdf6cef1e932": {
+      "label": "Gemini 4",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xb302bfe9c246c6e150af70b1caaa5e3df60dac05": {
+      "label": "Gemini 5",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x8d6f396d210d385033b348bcae9e4f9ea4e045bd": {
+      "label": "Gemini 6",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xd69b0089d9ca950640f5dc9931a41a5965f00303": {
+      "label": "Gemini 7",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x07ee55aa48bb72dcc6e9d78256648910de513eca": {
+      "label": "Gemini: Contract 1",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xdd51f01d9fc0fd084c1a4737bbfa5becb6ced9bc": {
+      "label": "Gemini: Deployer 1",
+      "entity": "Gemini",
+      "type": "exchange",
+      "note": "链上验证：nonce=6 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x4c2f150fc90fed3d8281114c2349f1906cde5346": {
+      "label": "Gemini: Deployer 2",
+      "entity": "Gemini",
+      "type": "exchange",
+      "note": "链上验证：nonce=68432 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x4b7ee45f30767f36f06f79b32bf1fca6f726deda": {
+      "label": "Gemini: eFIL Token",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x056fd409e1d7a124bd7017459dfea2f387b6d5cd": {
+      "label": "Gemini: GUSD Token",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xdec042a90de005b22754e94a8a979c4b8c67fde5": {
+      "label": "Gemini: Old Contract 1",
+      "entity": "Gemini",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x30f938fed5de6e06a9a7cd2ac3517131c317b1e7": {
+      "label": "Giveth: Trace Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x75ace7a086ea0fb1a79e43cc6331ad053d8c67cb": {
+      "label": "Gluon Network",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x88ad09518695c6c3712ac10a214be5109a655671": {
+      "label": "Gnosis Chain: Omni Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4aa42145aa6ebf72e164c9bbc74fbd3788045016": {
+      "label": "Gnosis Chain: xDai Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x7e7669bdff02f2ee75b68b91fb81c2b38f9228c2": {
+      "label": "Gnosis: Foreign Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6ea6c65e14661c0bcab5bc862fe5e7d3b5630c2f": {
+      "label": "Gnosis: GEN-xGEN Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x7301cfa0e1756b71869e93d4e4dca5c7d0eb0aa6": {
+      "label": "Gnosis: Home Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa4108aa1ec4967f8b52220a4f7e94a8201f2d906": {
+      "label": "Gravity Bridge: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xfd53b1b4af84d59b20bf2c20ca89a6beeaa2c628": {
+      "label": "Harmony: BUSD Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x2dccdb493827e15a5dc8f8b72147e6c4a5620857": {
+      "label": "Harmony: ERC20 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x426a61a2127fdd1318ec0edce02474f382fdad30": {
+      "label": "Harmony: ERC721 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf9fb1c508ff49f78b60d3a96dea99fa5d7f3a8a6": {
+      "label": "Harmony: ETH Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xfe601de9d4295274b9904d5a9ad7069f23ee2b32": {
+      "label": "Harmony: LINK Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4d34e61caf7a3622759d69e48ccdeb8dee5021e8": {
+      "label": "Harmony: ONE Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x1bd0029385f95ad2584cdfaf5c19f3f20651def6": {
+      "label": "Harmony: Token Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe2e3441004e7d377a2d97142e75d465e0dd36af9": {
+      "label": "Hashflow: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa929022c9107643515f5c777ce9a910f0d1e490c": {
+      "label": "HECO Chain: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3d4cc8a61c7528fd86c55cfe061a78dcba48edd1": {
+      "label": "Hop Protocol: DAI Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xb8901acb165ed027e32754e0ffe830802919727f": {
+      "label": "Hop Protocol: Ethereum Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x914f986a44acb623a277d6bd17368171fcbe4273": {
+      "label": "Hop Protocol: HOP Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x22b1cbb8d98a01a3b71d034bb899775a76eb1cc2": {
+      "label": "Hop Protocol: MATIC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x893246facf345c99e4235e5a7bbee7404c988b96": {
+      "label": "Hop Protocol: SNX Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3666f603cc164936c1b87e207f36beba4ac5f18a": {
+      "label": "Hop Protocol: USDC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3e4a3a4796d16c0cd582c382691998f7c06420b6": {
+      "label": "Hop Protocol: USDT Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xb98454270065a31d71bf635f6f7ee6a518dfb849": {
+      "label": "Hop Protocol: WBTC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xab5c66752a9e8167967685f1450532fb96d5d24f": {
+      "label": "Huobi 1",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1946355 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe93381fb4c4f14bda253907b18fad305d799241a": {
+      "label": "Huobi 10",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2838279 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xfa4b5be3f2f84f56703c42eb22142744e95a2c58": {
+      "label": "Huobi 11",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=209181 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x46705dfff24256421a05d056c29e81bdc09723b8": {
+      "label": "Huobi 12",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1981850 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x32598293906b5b17c27d657db3ad2c9b3f3e4265": {
+      "label": "Huobi 13",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=86 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5861b8446a2f6e19a067874c133f04c578928727": {
+      "label": "Huobi 14",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=74560 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x926fc576b7facf6ae2d08ee2d4734c134a743988": {
+      "label": "Huobi 15",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=104866 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xeec606a66edb6f497662ea31b5eb1610da87ab5f": {
+      "label": "Huobi 16",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=474971 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x7ef35bb398e0416b81b019fea395219b65c52164": {
+      "label": "Huobi 17",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=60851 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x229b5c097f9b35009ca1321ad2034d4b3d5070f6": {
+      "label": "Huobi 18",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd8a83b72377476d0a66683cde20a8aad0b628713": {
+      "label": "Huobi 19",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=106539 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6748f50f686bfbca6fe8ad62b22228b87f31ff2b": {
+      "label": "Huobi 2",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1970163 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x90e9ddd9d8d5ae4e3763d0cf856c97594dea7325": {
+      "label": "Huobi 20",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=62067 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x30741289523c2e4d2a62c7d6722686d14e723851": {
+      "label": "Huobi 21",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=136079 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6f48a3e70f0251d1e83a989e62aaa2281a6d5380": {
+      "label": "Huobi 22",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=62330 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf056f435ba0cc4fcd2f1b17e3766549ffc404b94": {
+      "label": "Huobi 23",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=348729 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x137ad9c4777e1d36e4b605e745e8f37b2b62e9c5": {
+      "label": "Huobi 24",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=105030 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5401dbf7da53e1c9dbf484e3d69505815f2f5e6e": {
+      "label": "Huobi 25",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=52680 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x034f854b44d28e26386c1bc37ff9b20c6380b00d": {
+      "label": "Huobi 26",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=125128 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0577a79cfc63bbc0df38833ff4c4a3bf2095b404": {
+      "label": "Huobi 27",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=194788 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0c6c34cdd915845376fb5407e0895196c9dd4eec": {
+      "label": "Huobi 28",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=80197 · USDT 0 / USDC 86（ethereum）"
+    },
+    "0x794d28ac31bcb136294761a556b68d2634094153": {
+      "label": "Huobi 29",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=192568 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xfdb16996831753d5331ff813c29a93c76834a0ad": {
+      "label": "Huobi 3",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1806236 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x34189c75cbb13bdb4f5953cda6c3045cfca84a9e": {
+      "label": "Huobi 30",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=63069 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xb4cd0386d2db86f30c1a11c2b8c4f4185c1dade9": {
+      "label": "Huobi 31",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=935 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x4d77a1144dc74f26838b69391a6d3b1e403d0990": {
+      "label": "Huobi 32",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=97 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x28ffe35688ffffd0659aee2e34778b0ae4e193ad": {
+      "label": "Huobi 33",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=258354 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xcac725bef4f114f728cbcfd744a731c2a463c3fc": {
+      "label": "Huobi 34",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=349019 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x73f8fc2e74302eb2efda125a326655acf0dc2d1b": {
+      "label": "Huobi 35",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=186601 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0a98fb70939162725ae66e626fe4b52cff62c2e5": {
+      "label": "Huobi 36",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1662038 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf66852bc122fd40bfecc63cd48217e88bda12109": {
+      "label": "Huobi 37",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=164596 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x49517ca7b7a50f592886d4c74175f4c07d460a70": {
+      "label": "Huobi 38",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=17 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x58c2cb4a6bee98c309215d0d2a38d7f8aa71211c": {
+      "label": "Huobi 39",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=164729 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xeee28d484628d41a82d01e21d12e2e78d69920da": {
+      "label": "Huobi 4",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1792868 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x39d9f4640b98189540a9c0edcfa95c5e657706aa": {
+      "label": "Huobi 40",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=156672 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5c985e89dde482efe97ea9f1950ad149eb73829b": {
+      "label": "Huobi 5",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=422285 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xdc76cd25977e0a5ae17155770273ad58648900d3": {
+      "label": "Huobi 6",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=59 · USDT 162 / USDC 0（ethereum）"
+    },
+    "0xadb2b42f6bd96f5c65920b9ac88619dce4166f94": {
+      "label": "Huobi 7",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1768149 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa8660c8ffd6d578f657b72c0c811284aef0b735e": {
+      "label": "Huobi 8",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=132320 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x1062a747393198f70f71ec65a582423dba7e5ab3": {
+      "label": "Huobi 9",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1972340 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x9d6d492bd500da5b33cf95a5d610a73360fcaaa0": {
+      "label": "Huobi Mining Pool",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=24574 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa66daa57432024023db65477ba87d4e7f5f95213": {
+      "label": "Huobi Pool Token",
+      "entity": "HTX",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x6f259637dcd74c767781e37bc6133cd6a68aa161": {
+      "label": "Huobi Token",
+      "entity": "HTX",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x63155828e949aeba75038a5e8a5f4edd5038d9a6": {
+      "label": "Huobi: Deployer",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=39 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe0d513cf39b52a09aefcef25e91dda3a2636329a": {
+      "label": "Huobi: Deposit",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xfd54078badd5653571726c3370afb127351a6f26": {
+      "label": "Huobi: Deposit Funder",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2479523 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x18916e1a2933cb349145a280473a5de8eb6630cb": {
+      "label": "Huobi: Deposit Funder 2",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1590677 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xdb0e89a9b003a28a4055ef772e345e8089987bfd": {
+      "label": "Huobi: Deposit Funder 3",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=167302 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf0458aaaf6d49192d3b4711960635d5fa2114e71": {
+      "label": "Huobi: Deposit Funder 4",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=96743 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x07ef60deca209ea0f3f3f08c1ad21a6db5ef9d33": {
+      "label": "Huobi: Deposit Funder 5",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=88945 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0316eb71485b0ab14103307bf65a021042c6d380": {
+      "label": "Huobi: HBTC Token",
+      "entity": "HTX",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x1d1e10e8c66b67692f4c002c0cb334de5d485e41": {
+      "label": "Huobi: Old Address 1",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=25166 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xea0cfef143182d7b9208fbfeda9d172c2aced972": {
+      "label": "Huobi: Old Address 10",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=4 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0c92efa186074ba716d0e2156a6ffabd579f8035": {
+      "label": "Huobi: Old Address 11",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=950 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x91dfa9d9e062a50d2f351bfba0d35a9604993dac": {
+      "label": "Huobi: Old Address 12",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=10652 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x8e8bc99b79488c276d6f3ca11901e9abd77efea4": {
+      "label": "Huobi: Old Address 13",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=6350 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xb9a4873d8d2c22e56b8574e8605644d08e047549": {
+      "label": "Huobi: Old Address 14",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=284922 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x170af0a02339743687afd3dc8d48cffd1f660728": {
+      "label": "Huobi: Old Address 15",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=982 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf775a9a0ad44807bc15936df0ee68902af1a0eee": {
+      "label": "Huobi: Old Address 16",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=160549 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x75a83599de596cbc91a1821ffa618c40e22ac8ca": {
+      "label": "Huobi: Old Address 17",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=10345 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x48ab9f29795dfb44b36587c50da4b30c0e84d3ed": {
+      "label": "Huobi: Old Address 18",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=162 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x90f49e24a9554126f591d28174e157ca267194ba": {
+      "label": "Huobi: Old Address 19",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2081 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x1b93129f05cc2e840135aab154223c75097b69bf": {
+      "label": "Huobi: Old Address 2",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=27296 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe3314bbf3334228b257779e28228cfb86fa4261b": {
+      "label": "Huobi: Old Address 20",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=55535 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6edb9d6547befc3397801c94bb8c97d2e8087e2f": {
+      "label": "Huobi: Old Address 21",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=16499 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x8aabba0077f1565df73e9d15dd3784a2b0033dad": {
+      "label": "Huobi: Old Address 22",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=10499 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd3a2f775e973c1671f2047e620448b8662dcd3ca": {
+      "label": "Huobi: Old Address 23",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=24609 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x1c515eaa87568c850043a89c2d2c2e8187adb056": {
+      "label": "Huobi: Old Address 24",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=9814 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x60b45f993223dcb8bdf05e3391f7630e5a51d787": {
+      "label": "Huobi: Old Address 25",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=10199 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa23d7dd4b8a1060344caf18a29b42350852af481": {
+      "label": "Huobi: Old Address 26",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=4 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x9eebb2815dba2166d8287afa9a2c89336ba9deaa": {
+      "label": "Huobi: Old Address 27",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd10e08325c0e95d59c607a693483680fe5b755b3": {
+      "label": "Huobi: Old Address 28",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=10415 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc837f51a0efa33f8eca03570e3d01a4b2cf97ffd": {
+      "label": "Huobi: Old Address 29",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=38339 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xeb6d43fe241fb2320b5a3c9be9cdfd4dd8226451": {
+      "label": "Huobi: Old Address 3",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=91335 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf7a8af16acb302351d7ea26ffc380575b741724c": {
+      "label": "Huobi: Old Address 30",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=44675 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x636b76ae213358b9867591299e5c62b8d014e372": {
+      "label": "Huobi: Old Address 31",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=6171 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x9a755332d874c893111207b0b220ce2615cd036f": {
+      "label": "Huobi: Old Address 32",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=37526 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xecd8b3877d8e7cd0739de18a5b545bc0b3538566": {
+      "label": "Huobi: Old Address 33",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=37439 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xef54f559b5e3b55b783c7bc59850f83514b6149c": {
+      "label": "Huobi: Old Address 34",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=15520 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x956e0dbecc0e873d34a5e39b25f364b2ca036730": {
+      "label": "Huobi: Old Address 4",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1843 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6f50c6bff08ec925232937b204b0ae23c488402a": {
+      "label": "Huobi: Old Address 5",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=314257 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xdf95de30cdff4381b69f9e4fa8dddce31a0128df": {
+      "label": "Huobi: Old Address 6",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=245532 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x25c6459e5c5b01694f6453e8961420ccd1edf3b1": {
+      "label": "Huobi: Old Address 7",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=12624 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x04645af26b54bd85dc02ac65054e87362a72cb22": {
+      "label": "Huobi: Old Address 8",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=32374 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xb2a48f542dc56b89b24c04076cbe565b3dc58e7b": {
+      "label": "Huobi: Old Address 9",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=422566 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5fdcca53617f4d2b9134b29090c87d01058e27e9": {
+      "label": "Immutable X: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x37acfef331e6063c8507c2a69c97b4f78c770a5a": {
+      "label": "InstaDapp: Maker Compound Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3307c46a1e9633025d2e89658c7502a683585450": {
+      "label": "iSwap: Ethereum Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5a1d63d3e1303e89503f2a1ecb553328f148909d": {
+      "label": "Jointer: JNTR/e <> JNTR Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x2910543af39aba0cd09dbb2d50200b3e800a63d2": {
+      "label": "Kraken",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=44901 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xae2d4617c862309a3d75a0ffb358c7a5009c673f": {
+      "label": "Kraken 10",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=1857953 · USDT 5K / USDC 424（ethereum）"
+    },
+    "0x43984d578803891dfa9706bdeee6078d80cfc79e": {
+      "label": "Kraken 11",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=11868 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x66c57bf505a85a74609d2c83e94aabb26d691e1f": {
+      "label": "Kraken 12",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=138836 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xda9dfa130df4de4673b89022ee50ff26f6ea73cf": {
+      "label": "Kraken 13",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=55 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa83b11093c858c86321fbc4c20fe82cdbd58e09e": {
+      "label": "Kraken 14",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=148337 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0a869d79a7052c7f1b55a8ebabbea3420f0d1e13": {
+      "label": "Kraken 2",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=12218 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe853c56864a2ebe4576a807d26fdc4a0ada51919": {
+      "label": "Kraken 3",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=151 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0": {
+      "label": "Kraken 4",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=5231046 · USDT 2K / USDC 1（ethereum）"
+    },
+    "0xfa52274dd61e1643d2205169732f29114bc240b3": {
+      "label": "Kraken 5",
+      "entity": "Kraken",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x53d284357ec70ce289d6d64134dfac8e511c8a3d": {
+      "label": "Kraken 6",
+      "entity": "Kraken",
+      "type": "exchange-cold",
+      "note": "链上验证：nonce=12 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x89e51fa8ca5d66cd220baed62ed01e8951aa7c40": {
+      "label": "Kraken 7",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=3311061 · USDT 464 / USDC 73（ethereum）"
+    },
+    "0xc6bed363b30df7f35b601a5547fe56cd31ec63da": {
+      "label": "Kraken 8",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=330733 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x29728d0efd284d85187362faa2d4d76c2cfc2612": {
+      "label": "Kraken 9",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=49619 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2e7542ec36df6429d8c397f88c4cf0c925948f44": {
+      "label": "Kraken: Deployer 1",
+      "entity": "Kraken",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xa24787320ede4cc19d800bf87b41ab9539c4da9d": {
+      "label": "Kraken: Deployer 2",
+      "entity": "Kraken",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xe9f7ecae3a53d2a67105292894676b00d1fab785": {
+      "label": "Kraken: Hot Wallet",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=36949 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe1498a9ef5c6aa51790a642f70c31238326b1724": {
+      "label": "Kraken: MANA Token Wallet",
+      "entity": "Kraken",
+      "type": "exchange",
+      "note": "链上验证：nonce=53595 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2b5634c42055806a59e9107ed44d43c426e58258": {
+      "label": "KuCoin",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=2343781 · USDT 407 / USDC 0（ethereum）"
+    },
+    "0xcad621da75a66c7a8f4ff86d30a2bf981bfc8fdd": {
+      "label": "KuCoin 10",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=1477671 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xec30d02f10353f8efc9601371f56e808751f396f": {
+      "label": "KuCoin 11",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=669653 · USDT 300 / USDC 0（ethereum）"
+    },
+    "0x738cf6903e6c4e699d1c2dd9ab8b67fcdb3121ea": {
+      "label": "KuCoin 12",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=63829 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xd89350284c7732163765b23338f2ff27449e0bf5": {
+      "label": "KuCoin 13",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=24847 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x88bd4d3e2997371bceefe8d9386c6b5b4de60346": {
+      "label": "KuCoin 14",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=13279 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xb8e6d31e7b212b2b7250ee9c26c56cebbfbe6b23": {
+      "label": "KuCoin 15",
+      "entity": "KuCoin",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x689c56aef474df92d44a1b70850f808488f9769c": {
+      "label": "KuCoin 2",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=100381 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa1d8d972560c2f8144af871db508f0b0b10a3fbf": {
+      "label": "KuCoin 3",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=2043657 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x4ad64983349c49defe8d7a4686202d24b25d0ce8": {
+      "label": "KuCoin 4",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=736224 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x1692e170361cefd1eb7240ec13d048fd9af6d667": {
+      "label": "KuCoin 5",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=940 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xe59cd29be3be4461d79c0881d238cbe87d64595a": {
+      "label": "Kucoin 7",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=424459 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x899b5d52671830f567bf43a14684eb14e1f945fe": {
+      "label": "KuCoin 8",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=189 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf16e9b0d03470827a95cdfd0cb8a8a3b46969b91": {
+      "label": "KuCoin 9",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=2104856 · USDT 0 / USDC 6K（ethereum）"
+    },
+    "0x2602669a92fccf44e5319ff51b0f453aab9db021": {
+      "label": "KuCoin Contract",
+      "entity": "KuCoin",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xf2b16510270a214130c6b17ff0e9bf87585126bd": {
+      "label": "KuCoin: Deployer",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=24 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x061f7937b7b2bc7596539959804f86538b6368dc": {
+      "label": "KuCoin: Deposit Funder",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=1285601 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf34960d9d60be18cc1d5afc1a6f012a723a28811": {
+      "label": "KuCoin: KCS Token",
+      "entity": "KuCoin",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x039b5649a59967e3e936d7471f9c3700100ee1ab": {
+      "label": "KuCoin: Old KCS Token",
+      "entity": "KuCoin",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x50002cdfe7ccb0c41f519c6eb0653158d11cd907": {
+      "label": "Layer Zero: Aptos Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf86fd6735f88d5b6aa709b357ad5be22cedf1a05": {
+      "label": "Layer2Finance: Rollup Chain",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x66a71dcef29a0ffbdbe3c6a460a3b5bc225cd675": {
+      "label": "LayerZero: Ethereum Endpoint",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x014f808b7d4b6f58be5fef88002d5028cd0ed14b": {
+      "label": "Lition: Token Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x0baba1ad5be3a5c0a66e7ac838a129bf948f1ea4": {
+      "label": "Loopring: Exchange v2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x674bdf20a0f284d710bc40872100128e2d66bd3f": {
+      "label": "Loopring: Exchange v2 Deposit",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xec3cc6cf0252565b56fc7ac396017df5b9b78a31": {
+      "label": "Loopring: Exchange v2 Fast Withdrawal",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x05b70fb5477a93be33822bfb31fdaf2c171970df": {
+      "label": "Mayan: Swap Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3980c9ed79d2c191a89e02fa3529c60ed6e9c04b": {
+      "label": "Metis Andromeda: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc10ef9f491c9b59f936957026020c321651ac078": {
+      "label": "Multichain: anyCall V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xfc7cc7c7e7985316d23104b9689c511134f59bc8": {
+      "label": "Multichain: Astar Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x13b432914a996b0a48695df9b2d701eda45ff264": {
+      "label": "Multichain: BNB Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe": {
+      "label": "Multichain: Fantom Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x87bcb3038988ca2a89605ffa8f237fb78df1c3ae": {
+      "label": "Multichain: Fuse Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x46290b0c3a234e3d538050d8f34421797532a827": {
+      "label": "Multichain: Fusion Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd779967f8b511c5edf39115341b310022900efed": {
+      "label": "Multichain: Huobi Bridge",
+      "entity": "HTX",
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x923e0a17f49fb03d936f2af2d59d379c615f5447": {
+      "label": "Multichain: KCC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xec4486a90371c9b66f499ff3936f29f0d5af8b7e": {
+      "label": "Multichain: Moonbeam Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x10c6b61dbf44a083aec3780acf769c77be747e23": {
+      "label": "Multichain: Moonriver Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe4cf417081a0ab3f964b44d904bc2b534351a9a7": {
+      "label": "Multichain: Oasis Network Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x533e3c0e6b48010873b947bddc4721b1bdff9648": {
+      "label": "Multichain: Old BSC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe95fd76cf16008c12ff3b3a937cb16cd9cc20284": {
+      "label": "Multichain: Router V3",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6b7a87899490ece95443e979ca9485cbe7e71522": {
+      "label": "Multichain: Router V4",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x765277eebeca2e31912c9946eae1021199b39c61": {
+      "label": "Multichain: Router V4 2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xba8da9dcf11b50b03fd5284f164ef5cdef910705": {
+      "label": "Multichain: Router V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4e67df0f232c3bc985f8a63326d80ce3d9a40400": {
+      "label": "Multichain: Shiden Network Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x8cc49fe67a4bd7a15674c4ffd4e969d94304bbbf": {
+      "label": "Multichain: Syscoin Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x57ed6bd35a6ce815079855cd0b21331d1d5d0a0e": {
+      "label": "Multichain: Telos Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xcdd83050f045ab31b884f0dc49581bc7b3e0b84c": {
+      "label": "Multichain: Velas Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x23ddd3e3692d1861ed57ede224608875809e127f": {
+      "label": "Near: Rainbow Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x2d6775c1673d4ce55e1f827a0d53e62c43d1f304": {
+      "label": "Nomad: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x88a69b4e698a4b090df6cf5bd7b2d47325ad30a3": {
+      "label": "Nomad: ERC20 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6cc5f688a315f3dc28a7781717a9a798a59fda7b": {
+      "label": "OKX",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=3767559 · USDT 2K / USDC 0（ethereum）"
+    },
+    "0xc708a1c712ba26dc618f972ad7a187f76c8596fd": {
+      "label": "OKX 13",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6fb624b48d9299674022a23d92515e76ba880113": {
+      "label": "OKX 14",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf59869753f41db720127ceb8dbb8afaf89030de4": {
+      "label": "OKX 15",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1 · USDT 0 / USDC 1（ethereum）"
+    },
+    "0x4d19c0a5357bc48be0017095d3c871d9afc3f21d": {
+      "label": "OKX 17",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 0 / USDC 1（ethereum）"
+    },
+    "0x5c52cc7c96bde8594e5b77d5b76d042cb5fae5f2": {
+      "label": "OKX 18",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 500.0M / USDC 0（ethereum）"
+    },
+    "0xe9172daf64b05b26eb18f07ac8d6d723acb48f99": {
+      "label": "OKX 19",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 500.0M / USDC 0（ethereum）"
+    },
+    "0x236f9f97e0e62388479bf9e5ba4889e46b0273c3": {
+      "label": "OKX 2",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=665523 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x7eb6c83ab7d8d9b8618c0ed973cbef71d1921ef2": {
+      "label": "OKX 20",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=218821 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa7efae728d2936e78bda97dc267687568dd593f3": {
+      "label": "OKX 3",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2743997 · USDT 2K / USDC 0（ethereum）"
+    },
+    "0x2c8fbb630289363ac80705a1a61273f76fd5a161": {
+      "label": "OKX 4",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=424 · USDT 8.9M / USDC 207K（ethereum）"
+    },
+    "0x59fae149a8f8ec74d5bc038f8b76d25b136b9573": {
+      "label": "OKX 5",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=4 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x98ec059dc3adfbdd63429454aeb0c990fba4a128": {
+      "label": "OKX 6",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=3 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5041ed759dd4afc3a72b8192c143f72f4724081a": {
+      "label": "OKX 7",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2256856 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xcba38020cd7b6f51df6afaf507685add148f6ab6": {
+      "label": "OKX 8",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2 · USDT 500.0M / USDC 0（ethereum）"
+    },
+    "0x3b3ae790df4f312e745d270119c6052904fb6790": {
+      "label": "OKX DEX: Aggregation Router",
+      "entity": "OKX",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xc5a93444cc4da6efb9e6fc6e5d3cb55a53b52396": {
+      "label": "OKX: Deposit Funder",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=2704634 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x89fd00b8d2dcee0f40d8699970115bb861241a54": {
+      "label": "OKX: Deposit Funder 3",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=45192 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xaad8ad7dfa05bc354e011890dd61636842c2cb96": {
+      "label": "OKX: Deposit Funder 4",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=13845 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x24c654f6b143dc5cae3c02fbb527ca63aa555dbc": {
+      "label": "OKX: Deposit Supplier",
+      "entity": "OKX",
+      "type": "exchange",
+      "note": "链上验证：nonce=186779 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x75231f58b43240c9718dd58b4967c5114342a86c": {
+      "label": "OKX: OKB Token",
+      "entity": "OKX",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x070cb1270a4b2ba53c81cef89d0fd584ed4f430b": {
+      "label": "OMG Network V1: ERC-20 Vault",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3eed23ea148d356a72ca695dbce2fceb40a32ce0": {
+      "label": "OMG Network V1: ETH Vault",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x48d7a6bbc428bca019a560cf3e8ea5364395aad3": {
+      "label": "OMG Network V1: Exit Game",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xdc1664458d2f0b6090bea60a8793a4e66c2f1c00": {
+      "label": "OMG Network: Boba Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6a39909e805a3eadd2b61fff61147796ca6abb47": {
+      "label": "Optics: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4fc16de11deac71e8b2db539d82d93be4b486892": {
+      "label": "Optics: ERC-20 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x2784a755690453035f32ac5e28c52524d127afe2": {
+      "label": "Optics: ETH Helper",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x10e6593cdda8c58a1d0f14c5164b376352a55f2f": {
+      "label": "Optimism: DAI Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x99c9fc46f92e8a1c0dec1b1747d010903e884be1": {
+      "label": "Optimism: Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x467194771dae2967aef3ecbedd3bf9a310c76c65": {
+      "label": "Optimism: L1 Escrow",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x1bf68a9d1eaee7826b3593c20a0ca93293cb489a": {
+      "label": "Orbit Chain: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xcd38b15a419491c7c1238b0659f65c755792e257": {
+      "label": "Phala Network: ERC20 Bridge Handler",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x8f92e7353b180937895e0c5937d616e8ea1a2bb9": {
+      "label": "Phala Network: Main Bridge Contract",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xeec0fb4913119567cdfc0c5fc2bf8f9f9b226c2d": {
+      "label": "Phala Network: Phala Chain Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x2140ecdc45c89ca112523637824513bae72c8671": {
+      "label": "POA Network: AMB-ETH-POA",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4c36d2919e407f0cc2ee3c993ccf8ac26d9ce64e": {
+      "label": "POA Network: AMB-ETH-XDAI",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x32be343b94f860124dc4fee278fdcbd38c102d88": {
+      "label": "Poloniex",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1537799 · USDT 0 / USDC 3（ethereum）"
+    },
+    "0x209c4784ab1e8183cf58ca33cb740efbf3fc18ef": {
+      "label": "Poloniex 2",
+      "entity": "Poloniex",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xb794f5ea0ba39494ce839613fffba74279579268": {
+      "label": "Poloniex 3",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=211 · USDT 143 / USDC 33（ethereum）"
+    },
+    "0xa910f92acdaf488fa6ef02174fb86208ad7722ba": {
+      "label": "Poloniex 4",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=984779 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xaa9fa73dfe17ecaa2c89b39f0bb2779613c5fc3b": {
+      "label": "Poloniex: BAT",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=5358 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x2fa2bc2ce6a4f92952921a4caa46b3727d24a1ec": {
+      "label": "Poloniex: BNT",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1957 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x31a2feb9b5d3b5f4e76c71d6c92fc46ebb3cb1c1": {
+      "label": "Poloniex: CVC",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=30200 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6b71834d65c5c4d8ed158d54b47e6ea4ff4e5437": {
+      "label": "Poloniex: FOAM",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1314 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x48d466b7c0d32b61e8a82cd2bcf060f7c3f966df": {
+      "label": "Poloniex: GNO",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=44189 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x0536806df512d6cdde913cf95c9886f65b1d3462": {
+      "label": "Poloniex: GNT",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=164321 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x8d451ae5ee8f557a9ce7a9d7be8a8cb40002d5cb": {
+      "label": "Poloniex: KNC",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=2265 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xbd2ec7c608a06fe975dbdca729e84dedb34ecc21": {
+      "label": "Poloniex: LOOM",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=2439 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc0e30823e5e628df8bc9bf2636a347e1512f0ecb": {
+      "label": "Poloniex: MANA",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=2002 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x65f9b2e4d7aaeb40ffea8c6f5844d5ad7da257e0": {
+      "label": "Poloniex: NXC",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=26881 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x36b01066b7fa4a0fdb2968ea0256c848e9135674": {
+      "label": "Poloniex: OMG",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=48940 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xab11204cfeaccffa63c2d23aef2ea9accdb0a0d5": {
+      "label": "Poloniex: REP",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=94591 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6795cf8eb25585eadc356ae32ac6641016c550f2": {
+      "label": "Poloniex: SNT",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1825 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xfbf2173154f7625713be22e0504404ebfe021eae": {
+      "label": "Poloniex: STORJ",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=25689 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x6f803466bcd17f44fa18975bf7c509ba64bf3825": {
+      "label": "Poloniex: USDC",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=22185 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xead6be34ce315940264519f250d8160f369fa5cd": {
+      "label": "Poloniex: ZRX",
+      "entity": "Poloniex",
+      "type": "exchange",
+      "note": "链上验证：nonce=83834 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xa0c68c638235ee32657e8f720a23cec1bfc77c77": {
+      "label": "Polygon (Matic): Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x40ec5b33f54e0e8a33a975908c5ba1c14e5bbbdf": {
+      "label": "Polygon (Matic): ERC20 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x8484ef722627bf18ca5ae6bcf031c23e6e922b30": {
+      "label": "Polygon (Matic): Ether Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x401f6c983ea34274ec46f84d70b31c151321188b": {
+      "label": "Polygon (Matic): Plasma Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa68d85df56e733a06443306a095646317b5fa633": {
+      "label": "Polygon: Hermez",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf687e1481d85f8b9f4d1f4d4c15348cef8e5a762": {
+      "label": "Relay Chain: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe4b679400f0f267212d5d812b95f58c83243ee71": {
+      "label": "Ren: BTC Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x32666b64e9fd0f44916e1378efb2cfa3b3b96e80": {
+      "label": "Ren: RenBridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5d22045daceab03b158031ecb7d9d06fad24609b": {
+      "label": "Rhino.fi: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x12ed69359919fc775bc2674860e8fe2d2b6a7b5d": {
+      "label": "RSK: Token Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd8b19613723215ef8cc80fc35a1428f8e8826940": {
+      "label": "Rubic Exchange",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf4b00c937b4ec4bb5ac051c3c719036c668a31ec": {
+      "label": "Secret Network: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc522335fbfe21d7a7d1135eb0e016a89da49dc9e": {
+      "label": "Sky: CowSwapper Ops",
+      "entity": "Sky",
+      "type": "defi",
+      "note": "Sky 系运营管理合约（USDS/SKY 换仓）· Origami 文档列名 COW_SWAPPER + Etherscan \"Skyp Manager\""
+    },
+    "0xce01c90de7fd1bcfa39e237fe6d8d9f569e8a6a3": {
+      "label": "Sky: Staking Engine",
+      "entity": "Sky",
+      "type": "defi",
+      "note": "Sky(原 MakerDAO) 质押/奖励合约 · Safe Harbor 注册 + getReward 方法佐证"
+    },
+    "0xeae57ce9cc1984f202e15e038b964bb8bdf7229a": {
+      "label": "Sollet: Solana Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf5c9f957705bea56a7e806943f98f7777b995826": {
+      "label": "Sorare: L2 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa188eec8f81263234da3622a406892f3d630f98c": {
+      "label": "Spark: USDS PSM Wrapper",
+      "entity": "Spark",
+      "type": "defi",
+      "note": "Spark(协议) PSM 包装合约 · Etherscan 公开标签（2026-09-28 抓取核验）"
+    },
+    "0x659a00c33263d9254fed382de81349426c795bb6": {
+      "label": "StarkNet: StarkGate DAI Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xae0ee0a63a2ce6baeeffe56e7714fb4efe48d419": {
+      "label": "StarkNet: StarkGate ETH Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf6080d9fbeebcd44d89affbfd42f098cbff92816": {
+      "label": "StarkNet: StarkGate USDC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xbb3400f107804dfb482565ff1ec8d8ae66747605": {
+      "label": "StarkNet: StarkGate USDT Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x283751a21eafbfcd52297820d27c1f1963d9b5b4": {
+      "label": "StarkNet: StarkGate WBTC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x2796317b0ff8538f253012862c06787adfb8ceb6": {
+      "label": "Synapse: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa2569370a9d4841c9a62fc51269110f2eb7e0171": {
+      "label": "Synapse: Bridge Zap 1",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6571d6be3d8460cf5f7d6711cd9961860029d85f": {
+      "label": "Synapse: Bridge Zap 3",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x045e507925d2e05d114534d0810a1abd94aca8d6": {
+      "label": "Synthetix: L2 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xcd9d4988c0ae61887b075ba77f08cbfad2b65068": {
+      "label": "Synthetix: L2 Deposit",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5fd79d46eba7f351fe49bff9e87cdea6c821ef9f": {
+      "label": "Synthetix: L2 Deposit Escrow",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5754284f345afc66a98fbb0a0afe71e0f007b949": {
+      "label": "Tether Treasury",
+      "entity": "Tether",
+      "type": "issuer",
+      "note": "Tether 金库 · USDT ~1.8B（增发/销毁中转）"
+    },
+    "0xc145990e84155416144c532e31f89b840ca8c2ce": {
+      "label": "THORSwap: RouterV2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4103c267fba03a1df4fe84bc28092d629fa3f422": {
+      "label": "Umbria: Narni Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x86ca49d37015a8541642b1b5a90af0115ec61994": {
+      "label": "Undead Blocks: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x390de26d772d2e2005c6d1d24afc902bae37a4bb": {
+      "label": "Upbit",
+      "entity": "Upbit",
+      "type": "exchange",
+      "note": "链上验证：nonce=475142 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xba826fec90cefdf6706858e5fbafcb27a290fbe0": {
+      "label": "Upbit 2",
+      "entity": "Upbit",
+      "type": "exchange",
+      "note": "链上验证：nonce=985696 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x5e032243d507c743b061ef021e2ec7fcc6d3ab89": {
+      "label": "Upbit 3",
+      "entity": "Upbit",
+      "type": "exchange",
+      "note": "链上验证：nonce=587710 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xc9cf0ec93d764f5c9571fd12f764bae7fc87c84e": {
+      "label": "Upbit: Cold Wallet",
+      "entity": "Upbit",
+      "type": "exchange-cold",
+      "note": "链上验证：nonce=300 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0xf301d525da003e874df574bcdd309a6bf0535bb6": {
+      "label": "Voltage Finance: ERC-20 Tokens Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xb3f923eabaf178fc1bd8e13902fc5c61d3ddef5b": {
+      "label": "Wintermute: Binance Deposit",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=58210 · USDT 0 / USDC 0（ethereum）"
+    },
+    "0x98f3c9e6e3face36baad05fe09d375ef1464288b": {
+      "label": "Wormhole: Ethereum Core Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3ee18b2214aff97000d974cf647e7c347e8fa585": {
+      "label": "Wormhole: Portal Token Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf92cd566ea4864356c5491c177a430c222d7e678": {
+      "label": "Wormhole: Solana Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x31efc4aeaa7c39e54a33fdc3c46ee2bd70ae0a09": {
+      "label": "xPollinate: Transaction Manager",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe34b087bf3c99e664316a15b01e5295eb3512760": {
+      "label": "Zapper.Fi: Ethereum to Polygon Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x104b9b1c41c6764e88edf1207f498902d840fe2a": {
+      "label": "Zeroswap: BSC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x0dd1f24cf4ff96f197a795d02d0ba1eb53448bcc": {
+      "label": "Zeroswap: Polygon Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x8eca806aecc86ce90da803b080ca4e3a9b8097ad": {
+      "label": "ZKSwap",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6de5bdc580f55bc9dacafcb67b91674040a247e3": {
+      "label": "ZKSwap: V2 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5cdaf83e077dbac2692b5864ca18b61d67453be8": {
+      "label": "ZKSwap: ZKSpace Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xabea9132b05a70803a4e85094fd0e1800777fbef": {
+      "label": "zkSync",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    }
   },
   "bsc": {
-    "0x8894e0a0c962cb723c1976a4421c95949be2d4e3": { "label": "Binance", "entity": "Binance", "type": "exchange", "note": "BSC 热钱包 · USDT ~448M" }
+    "0xbbbd1bbb4f9b936c3604906d7592a644071de884": {
+      "label": "Allbridge: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6f817a0ce8f7640add3bc0c1c2298635043c2423": {
+      "label": "Anyswap: anyETH Token",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xb1cb88b1a1992deb4189ea4f566b594c13392ada": {
+      "label": "AnySwap: Bridge Avalanche",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4b3b4120d4d7975455d8c2894228789c91a247f8": {
+      "label": "Anyswap: Bridge Fantom",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd6faf697504075a358524996b132b532cc5d0f14": {
+      "label": "Anyswap: Moonriver Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x540c428d67b6038c7e6199a02605cbb3b6626384": {
+      "label": "Azbit: Azbit 2",
+      "entity": "Azbit",
+      "type": "exchange",
+      "note": "链上验证：nonce=197 · USDT 0 / USDC 0（bsc）"
+    },
+    "0x01c952174c24e1210d26961d456a77a39e1f0bb0": {
+      "label": "Binance Hot Wallet 10",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=4880786 · USDT 7K / USDC 0（bsc）"
+    },
+    "0x250632378e573c6be1ac2f97fcdf00515d0aa91b": {
+      "label": "Binance: Beacon ETH Token",
+      "entity": "Binance",
+      "type": "issuer",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c": {
+      "label": "Binance: BTCB Token",
+      "entity": "Binance",
+      "type": "issuer",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0xe9e7cea3dedca5984780bafc599bd69add087d56": {
+      "label": "Binance: BUSD Stablecoin",
+      "entity": "Binance",
+      "type": "issuer",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x631fc1ea2270e98fbd9d92658ece0f5a269aa161": {
+      "label": "Binance: Hot Wallet",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=9207130 · USDT 12008585527.9M / USDC 10000000.0M（bsc）"
+    },
+    "0xeb2d2f1b8c558a40207669291fda468e50c8a0bb": {
+      "label": "Binance: Hot Wallet 10",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=40534602 · USDT 23041800995634.9M / USDC 10K（bsc）"
+    },
+    "0x161ba15a5f335c9f06bb5bbb0a9ce14076fbb645": {
+      "label": "Binance: Hot Wallet 11",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=33277177 · USDT 20622568298001.1M / USDC 6K（bsc）"
+    },
+    "0x515b72ed8a97f42c568d6a143232775018f133c8": {
+      "label": "Binance: Hot Wallet 12",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=30978102 · USDT 27303404656792.8M / USDC 5K（bsc）"
+    },
+    "0xbd612a3f30dca67bf60a39fd0d35e39b7ab80774": {
+      "label": "Binance: Hot Wallet 13",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=31832421 · USDT 21997305139956.9M / USDC 4K（bsc）"
+    },
+    "0x7a8a34db9acd10c3b6277473b192fe47192569ca": {
+      "label": "Binance: Hot Wallet 14",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=281921 · USDT 50000.0M / USDC 0（bsc）"
+    },
+    "0xa180fe01b906a1be37be6c534a3300785b20d947": {
+      "label": "Binance: Hot Wallet 16",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=41464905 · USDT 27124988653956.5M / USDC 1K（bsc）"
+    },
+    "0x29bdfbf7d27462a2d115748ace2bd71a2646946c": {
+      "label": "Binance: Hot Wallet 17",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=5624292 · USDT 7K / USDC 3K（bsc）"
+    },
+    "0x73f5ebe90f27b46ea12e5795d16c4b408b19cc6f": {
+      "label": "Binance: Hot Wallet 18",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=6562515 · USDT 5K / USDC 3K（bsc）"
+    },
+    "0x1fbe2acee135d991592f167ac371f3dd893a508b": {
+      "label": "Binance: Hot Wallet 19",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=6437348 · USDT 8K / USDC 2K（bsc）"
+    },
+    "0xb1256d6b31e4ae87da1d56e5890c66be7f1c038e": {
+      "label": "Binance: Hot Wallet 2",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=5394520 · USDT 2274825522.2M / USDC 0（bsc）"
+    },
+    "0x17b692ae403a8ff3a3b2ed7676cf194310dde9af": {
+      "label": "Binance: Hot Wallet 3",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=985676 · USDT 0 / USDC 0（bsc）"
+    },
+    "0x8ff804cc2143451f454779a40de386f913dcff20": {
+      "label": "Binance: Hot Wallet 4",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=784870 · USDT 0 / USDC 0（bsc）"
+    },
+    "0xad9ffffd4573b642959d3b854027735579555cbc": {
+      "label": "Binance: Hot Wallet 5",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=822821 · USDT 0 / USDC 0（bsc）"
+    },
+    "0x8894e0a0c962cb723c1976a4421c95949be2d4e3": {
+      "label": "Binance: Hot Wallet 6",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=57527050 · USDT 454360008792678.9M / USDC 269995146101733.5M（bsc）"
+    },
+    "0xe2fc31f816a9b94326492132018c3aecc4a93ae1": {
+      "label": "Binance: Hot Wallet 7",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=54826414 · USDT 30179385553615.4M / USDC 14404658720978.9M（bsc）"
+    },
+    "0x3c783c21a0383057d128bae431894a5c19f9cf06": {
+      "label": "Binance: Hot Wallet 8",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=11295286 · USDT 6K / USDC 3K（bsc）"
+    },
+    "0xdccf3b77da55107280bd850ea519df3705d1a75a": {
+      "label": "Binance: Hot Wallet 9",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=11021379 · USDT 65 / USDC 2K（bsc）"
+    },
+    "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c": {
+      "label": "Binance: WBNB Token",
+      "entity": "Binance",
+      "type": "contract",
+      "note": "合约（浏览器标签数据）"
+    },
+    "0x5d96d4287d1ff115ee50fac0526cf43ecf79bfc6": {
+      "label": "Celer Network: cBridge 2.0",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x43de2d77bf8027e25dbd179b491e8d64f38398aa": {
+      "label": "deBridgeGate",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xfd53b1b4af84d59b20bf2c20ca89a6beeaa2c628": {
+      "label": "Harmony: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xefdca55e4bce6c1d535cb2d0687b5567eef2ae83": {
+      "label": "Huobi 1",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=1053075 · USDT 32969570.7M / USDC 1.4M（bsc）"
+    },
+    "0xa90a8e34cea28bf9a234d4eac240fb32358b51ab": {
+      "label": "iSwap: Binance Bridge",
+      "entity": "Binance",
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x53f78a071d04224b8e254e243fffc6d9f2f3fa23": {
+      "label": "Kucoin: Hot Wallet 2",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=4530265 · USDT 585044257612.2M / USDC 173228237279.3M（bsc）"
+    },
+    "0x3c2269811836af69497e5f486a85d7316753cf62": {
+      "label": "LayerZero: Binance Smart Chain Endpoint",
+      "entity": "Binance",
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4948ff01cf150e7867d9eeef6272db13fd37c537": {
+      "label": "Less Network: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x05b70fb5477a93be33822bfb31fdaf2c171970df": {
+      "label": "Mayan: Swap Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4982085c9e2f89f2ecb8131eca71afad896e89cb": {
+      "label": "mexc.com",
+      "entity": "MEXC",
+      "type": "exchange",
+      "note": "链上验证：nonce=21275554 · USDT 470828.8M / USDC 148971.7M（bsc）"
+    },
+    "0x0211f3cedbef3143223d3acf0e589747933e8527": {
+      "label": "mexc.com 2",
+      "entity": "MEXC",
+      "type": "exchange",
+      "note": "链上验证：nonce=1921 · USDT 200131.9M / USDC 0（bsc）"
+    },
+    "0x2e8f79ad740de90dc5f5a9f0d8d9661a60725e64": {
+      "label": "Mexc.com 3",
+      "entity": "MEXC",
+      "type": "exchange",
+      "note": "链上验证：nonce=11305 · USDT 28357651699609.1M / USDC 725110510432.0M（bsc）"
+    },
+    "0xc10ef9f491c9b59f936957026020c321651ac078": {
+      "label": "Multichain: anyCall V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x92c079d3155c2722dbf7e65017a5baf9cd15561c": {
+      "label": "Multichain: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd1c5966f9f5ee6881ff6b261bbeda45972b1b5f3": {
+      "label": "Multichain: Router V4",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xabd380327fe66724ffda91a87c772fb8d00be488": {
+      "label": "Multichain: Router V4 2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xe1d592c3322f1f714ca11f05b6bc0efef1907859": {
+      "label": "Multichain: Router V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x638e8fe7ad4d9c05735ecb6b9c66013679276651": {
+      "label": "Spore Finance: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd123f70ae324d34a9e76b67a27bf77593ba8749f": {
+      "label": "Synapse: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x749f37df06a99d6a8e065dd065f8cf947ca23697": {
+      "label": "Synapse: Bridge Zap 1",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x158b536c2ae3afdea1be69fd91f942a2f96e0a6d": {
+      "label": "Undead Blocks: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x98f3c9e6e3face36baad05fe09d375ef1464288b": {
+      "label": "Wormhole: Binance Smart Chain Core Bridge",
+      "entity": "Binance",
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5a58505a96d1dbf8df91cb21b54419fc36e93fde": {
+      "label": "Wormhole: NFT Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xb6f6d86a8f9879a9c87f643768d9efc38c1da6e7": {
+      "label": "Wormhole: Token Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x31efc4aeaa7c39e54a33fdc3c46ee2bd70ae0a09": {
+      "label": "xPollinate: Transaction Manager",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xcb9cc9d0f8f4ac451a523d3c064553dd33ea39e3": {
+      "label": "Zeroswap: BSC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    }
+  },
+  "arbitrum": {
+    "0xd8c6dd978a3768f7ddfe3a9aad2c3fd75fa9b6fd": {
+      "label": "Across Protocol: Deposit Box",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x096760f208390250649e3e8763348e783aef5562": {
+      "label": "Arbitrum One: L2 Custom Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x467194771dae2967aef3ecbedd3bf9a310c76c65": {
+      "label": "Arbitrum One: L2 DAI Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x09e9222e96e7b4ae2a407b98d48e330053351eee": {
+      "label": "Arbitrum One: L2 ERC20 Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5288c571fd7ad117bea99bf60fe0846c4e84f933": {
+      "label": "Arbitrum One: L2 Gateway Router",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6c411ad3e74de3e7bd422b94a27770f5b86c623b": {
+      "label": "Arbitrum One: L2 WETH Gateway",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xb38e8c17e38363af6ebdcb3dae12e0243582891d": {
+      "label": "Binance Hot Wallet",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=8504597 · USDT 63.4M / USDC 3K（arbitrum）"
+    },
+    "0x1619de6b6b20ed217a58d00f37b9d47c7663feca": {
+      "label": "Celer Network: cBridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xdd90e5e87a2081dcf0391920868ebc2ffb81a1af": {
+      "label": "Celer Network: cBridge 2.0",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x43de2d77bf8027e25dbd179b491e8d64f38398aa": {
+      "label": "deBridgeGate",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x03e6fa590cadcf15a38e86158e9b3d06ff3399ba": {
+      "label": "KuCoin 2",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=901890 · USDT 357K / USDC 648K（arbitrum）"
+    },
+    "0xf3f094484ec6901ffc9681bcb808b96bafd0b8a8": {
+      "label": "KuCoin 3",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=16561 · USDT 1.1M / USDC 479K（arbitrum）"
+    },
+    "0x3c2269811836af69497e5f486a85d7316753cf62": {
+      "label": "LayerZero: Arbitrum Endpoint",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc10ef9f491c9b59f936957026020c321651ac078": {
+      "label": "Multichain: anyCall V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc931f61b1534eb21d8c11b24f3f5ab2471d4ab50": {
+      "label": "Multichain: Router V4",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x650af55d5877f289837c30b94af91538a7504b76": {
+      "label": "Multichain: Router V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9": {
+      "label": "Synapse: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x375e9252625bdb10b457909157548e1d047089f9": {
+      "label": "Synapse: Bridge Zap",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xcf4d2994088a8cde52fb584fe29608b63ec063b2": {
+      "label": "xPollinate: Transaction Manager",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    }
+  },
+  "polygon": {
+    "0xbbbd1bbb4f9b936c3604906d7592a644071de884": {
+      "label": "Allbridge: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xf78765bd14b4e8527d9e4e5c5a5c11a44ad12f47": {
+      "label": "Biconomy: Hyphen Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x082489a616ab4d46d1947ee3f912e080815b08da": {
+      "label": "Binance",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=2584034 · USDT 0 / USDC 0（polygon）"
+    },
+    "0xe7804c37c13166ff0b37f5ae0bb07a3aebb6e245": {
+      "label": "Binance: Hot Wallet 2",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=12142241 · USDT 38.8M / USDC 25K（polygon）"
+    },
+    "0x88dcdc47d2f83a99cf0000fdf667a468bb958a78": {
+      "label": "Celer Network: cBridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa251c4691c1ffd7d9b128874c023427513d8ac5c": {
+      "label": "Celer Network: cBridge 2.0",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xdef78a28c78a461598d948bc0c689ce88f812ad8": {
+      "label": "Cerby: Bridge Fees Wallet",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xef038429e3baaf784e1de93075070df2a43d4278": {
+      "label": "Cerby: Cross-Chain Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x43de2d77bf8027e25dbd179b491e8d64f38398aa": {
+      "label": "deBridgeGate",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x29494c1673903e608352020cf8f545af70111ad4": {
+      "label": "DeFi Basket: AaveV2 Deposit Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4789499ed6d3c9e9b874e7e02ab8139779a51704": {
+      "label": "DeFi Basket: Autofarm Deposit Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x89db516b50819593f058040f781bff9880ca81a8": {
+      "label": "DeFi Basket: Quickswap Liquidity Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xfa299c3f1ee9dea789b1d94243ab7aeea8bd7c77": {
+      "label": "DeFi Basket: Quickswap Swap Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x9ba04edb13e129c19823a084c7e9988fa5e20647": {
+      "label": "DeFi Basket: WMatic Wrap Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x840ea78f667b73853f4baece4a5ebe212c4039c1": {
+      "label": "Evodefi: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xdf774a4f3ea5095535f5b8f5b9149caf90ff75bd": {
+      "label": "Gains Network: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa33f7069f075a54481868e4c0b8d26925a218362": {
+      "label": "Gains Network: Locking Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc315239cfb05f1e130e7e28e603cea4c014c57f0": {
+      "label": "Hop Protocol: Ethereum Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x25d8039bb044dc227f741a9e381ca4ceae2e6ae8": {
+      "label": "Hop Protocol: USDC Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xd70250731a72c33bfb93016e3d1f0ca160df7e42": {
+      "label": "Huobi 1",
+      "entity": "HTX",
+      "type": "exchange",
+      "note": "链上验证：nonce=188360 · USDT 0 / USDC 0（polygon）"
+    },
+    "0x82a079de7d2a8b59bc932df079ef5aa31b01aeb6": {
+      "label": "iSwap: Polygon Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3c2269811836af69497e5f486a85d7316753cf62": {
+      "label": "LayerZero: Polygon Endpoint",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x99783b38ec79ff29234748b42c82dc27a434a096": {
+      "label": "Less Network: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xac0cb30cfb91dd2cbb7c12fbfc069b3f2332ad16": {
+      "label": "MacaronSwap: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x05b70fb5477a93be33822bfb31fdaf2c171970df": {
+      "label": "Mayan: Swap Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x51e3d44172868acc60d68ca99591ce4230bc75e0": {
+      "label": "MEXC.com",
+      "entity": "MEXC",
+      "type": "exchange",
+      "note": "链上验证：nonce=3823705 · USDT 515K / USDC 937K（polygon）"
+    },
+    "0x576b81f0c21edbc920ad63feeeb2b0736b018a58": {
+      "label": "MEXC.com 2",
+      "entity": "MEXC",
+      "type": "exchange",
+      "note": "链上验证：nonce=1952 · USDT 262 / USDC 298K（polygon）"
+    },
+    "0xc10ef9f491c9b59f936957026020c321651ac078": {
+      "label": "Multichain: anyCall V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x25864a712c80d33ba1ad7c23cffa18b46f2fc00c": {
+      "label": "Multichain: Fantom Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x4f3aff3a747fcade12598081e80c6605a8be192f": {
+      "label": "Multichain: Router V4",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6ff0609046a38d76bd40c5863b4d1a2dce687f73": {
+      "label": "Multichain: Router V4 2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x72c290f3f13664b024ee611983aa2d5621ebe917": {
+      "label": "Multichain: Router V6",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x3a5846882c0d5f8b0fa4bb04dc90c013104d125d": {
+      "label": "Optics: ERC-20 Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xa489b8981ae5652c9dd6515848cb8dbecae5e1b0": {
+      "label": "Optics: ETH Helper",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xcaa6b09c646705ca29e6ac2ec98afa3682771f53": {
+      "label": "Orbit Bridge: Deployer",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x7f426f6dc648e50464a0392e60e1bb465a67e9cf": {
+      "label": "Orbit Bridge: PAUTO Token",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc536b6dda6645522b33ab4d6ee069f6f856a8327": {
+      "label": "Orbit Bridge: Pbelt Token",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc515e8200df1699df0990f8440147102fdb06a60": {
+      "label": "Orbit Bridge: PBIFI Token",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x7e9928afe96fefb820b85b4ce6597b8f660fe4f4": {
+      "label": "Orbit Bridge: PBNB Token",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x50f1aaaa99077daf3a4058504f6e979b6b7109ac": {
+      "label": "Orbit Bridge: PCAKE Token",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xc3cbca9878f8c8ddc2d83471dca702684a959977": {
+      "label": "Orbit Bridge: PXVS Token",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xec52a30e4bfe2d6b0ba1d0dbf78f265c0a119286": {
+      "label": "Rubic Exchange",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x8f5bbb2bb8c2ee94639e55d5f41de9b4839c1280": {
+      "label": "Synapse: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x1c6ae197ff4bf7ba96c66c5fd64cb22450af9cc8": {
+      "label": "Synapse: Bridge Zap 1",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x90bbd86a6fe93d3bc3ed6335935447e75fab7fcf": {
+      "label": "Wormhole: NFT Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x7a4b5a56256163f07b2c80a7ca55abe66c4ec4d7": {
+      "label": "Wormhole: Polygon Core Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x5a58505a96d1dbf8df91cb21b54419fc36e93fde": {
+      "label": "Wormhole: Token Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x31efc4aeaa7c39e54a33fdc3c46ee2bd70ae0a09": {
+      "label": "xPollinate: Transaction Manager",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x6090de2ec76eb1dc3b5d632734415c93c44fd113": {
+      "label": "xPollinate: Transaction Manager 2",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0x104b9b1c41c6764e88edf1207f498902d840fe2a": {
+      "label": "Zeroswap: Bridge",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    },
+    "0xbb256f544b8087596e8e6cdd7fe9726cc98cb400": {
+      "label": "ZigZag Exchange",
+      "entity": null,
+      "type": "bridge",
+      "note": "桥合约（etherscan-labels 数据集）"
+    }
+  },
+  "base": {
+    "0x4e962bb3889bf030368f56810a9c96b83cb3e778": {
+      "label": "Aerodrome: cbBTC/USDC Pool",
+      "entity": "Aerodrome",
+      "type": "dex",
+      "note": "Aerodrome Slipstream 0.05% 池（cbBTC/USDC）· GeckoTerminal/Basescan 确认"
+    },
+    "0x3fe04a59ebd38cf06080a6f60a98d124eb59392a": {
+      "label": "Aerodrome: WETH/USDC Pool",
+      "entity": "Aerodrome",
+      "type": "dex",
+      "note": "Aerodrome Slipstream 0.05% 池（WETH/USDC，TVL ~$7M）· GeckoTerminal 确认"
+    }
+  },
+  "*": {
+    "0xf977814e90da44bfa03b6295a0616a897441acec": {
+      "label": "Binance 8",
+      "entity": "Binance",
+      "type": "exchange",
+      "note": "链上验证：nonce=20637 · USDT 16000.0M / USDC 142（ethereum）"
+    },
+    "0x876eabf441b2ee5b5b0554fd502a8e0600950cfa": {
+      "label": "Bitfinex 3",
+      "entity": "Bitfinex",
+      "type": "exchange",
+      "note": "链上验证：nonce=1300052 · USDT 2K / USDC 0（ethereum）"
+    },
+    "0x0d0707963952f2fba59dd06f2b425ace40b492fe": {
+      "label": "Gate.io",
+      "entity": "Gate",
+      "type": "exchange",
+      "note": "链上验证：nonce=10235210 · USDT 38.8M / USDC 4.5M（ethereum）"
+    },
+    "0xd6216fc19db775df9774a6e33526131da7d19a2c": {
+      "label": "KuCoin 6",
+      "entity": "KuCoin",
+      "type": "exchange",
+      "note": "链上验证：nonce=12704 · USDT 0 / USDC 0（ethereum）"
+    }
   }
 }
