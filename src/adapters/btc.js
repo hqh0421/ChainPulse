@@ -11,7 +11,8 @@
  */
 const { getJSON, sleep } = require('../lib/http');
 
-const BASE = process.env.MEMPOOL_BASE || 'https://mempool.space/api';
+// 双源故障切换（同款 Esplora REST 接口）：mempool.space 主 → blockstream.info 备
+const BASES = process.env.MEMPOOL_BASE ? [process.env.MEMPOOL_BASE] : ['https://mempool.space/api', 'https://blockstream.info/api'];
 const CHAINS = { bitcoin: 'Bitcoin' };
 const BLOCK_S = { bitcoin: 600 };
 const SLEEP_MS = 800;   // 地址间礼貌间隔（免费公共 API）
@@ -19,7 +20,12 @@ const SLEEP_MS = 800;   // 地址间礼貌间隔（免费公共 API）
 const hasCredentials = () => true;   // 免费 API，无需 key
 
 async function latestBlock() {
-  const { status, data } = await getJSON(`${BASE}/blocks/tip/height`);
+  let status, data;
+  for (const base of BASES) {
+    const r = await getJSON(`${base}/blocks/tip/height`);
+    if (r.status === 200 && r.data != null) { status = r.status; data = r.data; break; }
+    status = r.status; data = r.data;
+  }
   if (status !== 200 || data == null) return null;
   const n = Number(data);
   return Number.isFinite(n) ? n : null;
@@ -31,12 +37,15 @@ async function fetchAddressTxs(addr, opts, fromBlock, toBlock, seen) {
   const floor = Number.isFinite(minUsdFloor) && Number.isFinite(priceUsd) ? minUsdFloor : 0;
   let status, data, body = '';
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await getJSON(`${BASE}/address/${encodeURIComponent(addr)}/txs`);
-    if (r.status === 200 || r.status === 404) { status = r.status; data = r.data; break; }
-    status = r.status; data = r.data;
+    for (const base of BASES) {
+      const r = await getJSON(`${base}/address/${encodeURIComponent(addr)}/txs`);
+      if (r.status === 200 || r.status === 404) { status = r.status; data = r.data; break; }
+      status = r.status; data = r.data;
+    }
+    if (status === 200 || status === 404) break;
     if (attempt === 0 && status === 400) {
       // 带响应体诊断（400 常为 mempool 突发限流）
-      try { body = await fetch(`${BASE}/address/${encodeURIComponent(addr)}/txs`).then(x => x.text()); } catch (e) { body = String(e.message).slice(0, 60); }
+      try { body = await fetch(`${BASES[0]}/address/${encodeURIComponent(addr)}/txs`).then(x => x.text()); } catch (e) { body = String(e.message).slice(0, 60); }
       if (body.length > 120) body = body.slice(0, 120);
       await sleep(2000);
       continue;

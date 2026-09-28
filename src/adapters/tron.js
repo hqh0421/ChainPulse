@@ -10,7 +10,7 @@
 const crypto = require('crypto');
 const { getJSON } = require('../lib/http');
 
-const BASE = process.env.TRONGRID_BASE || 'https://api.trongrid.io';
+const BASES = process.env.TRONGRID_BASE ? [process.env.TRONGRID_BASE] : ['https://api.trongrid.io', 'https://api.tronstack.io'];
 const CHAINS = { tron: 'Tron' };
 const BLOCK_S = { tron: 3 };
 const WINDOW_MS_DEFAULT = 24 * 3600 * 1000;   // 首轮（无 cursor_time）回溯窗口
@@ -21,6 +21,34 @@ const MAX_PAGES = () => Number(process.env.TRON_MAX_PAGES) || 3;
 const hasCredentials = () => true;   // 无 key 可用
 function keyHeaders() {
   return process.env.TRONGRID_API_KEY ? { 'TRON-PRO-API-KEY': process.env.TRONGRID_API_KEY } : {};
+}
+
+/** 双 base 故障切换（trongrid → tronstack，同款 java-tron HTTP 接口）：网络错误或非 200 即切换 */
+async function apiGet(path) {
+  let last;
+  for (const base of BASES) {
+    const r = await getJSON(base + path, { headers: keyHeaders() });
+    if (r.status === 200) return r;
+    last = r;
+  }
+  return last;
+}
+async function apiPost(path, body) {
+  let last;
+  for (const base of BASES) {
+    try {
+      const res = await fetch(base + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...keyHeaders() },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.status === 200 && data) return { status: 200, data };
+      last = { status: res.status, data };
+    } catch (e) { last = { status: 0, data: null }; }
+  }
+  return last;
 }
 
 // ── 地址编码：hex-20（0x + 40 位）→ Tron base58check（41 前缀 + sha256d 校验和）──
@@ -40,16 +68,12 @@ function hexToTronAddress(hex) {
 
 /** 链上精数：triggerconstantcontract decimals()（constant 调用免费；该端点仅支持 POST） */
 async function learnDecimals(contract) {
-  const { status, data } = await fetch(`${BASE}/wallet/triggerconstantcontract`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...keyHeaders() },
-    body: JSON.stringify({
-      owner_address: hexToTronAddress('0x' + '00'.repeat(20)),
-      contract_address: contract,
-      function_selector: 'decimals()',
-      visible: true,
-    }),
-  }).then(async res => ({ status: res.status, data: await res.json().catch(() => null) })).catch(() => ({ status: 0, data: null }));
+  const { status, data } = await apiPost('/wallet/triggerconstantcontract', {
+    owner_address: hexToTronAddress('0x' + '00'.repeat(20)),
+    contract_address: contract,
+    function_selector: 'decimals()',
+    visible: true,
+  });
   if (status !== 200 || !data || !Array.isArray(data.constant_result) || !data.constant_result.length) return null;
   try {
     const n = Number(BigInt('0x' + String(data.constant_result[0]).replace(/^0x/, '')));
@@ -58,7 +82,7 @@ async function learnDecimals(contract) {
 }
 
 async function latestBlock() {
-  const { status, data } = await getJSON(`${BASE}/wallet/getnowblock`, { headers: keyHeaders() });
+  const { status, data } = await apiGet('/wallet/getnowblock');
   if (status !== 200 || !data || !data.block_header) return null;
   return Number(data.block_header?.raw_data?.number) || null;
 }
@@ -92,7 +116,7 @@ async function fetchTransfers(opts) {
       order_by: 'block_timestamp,asc',
     });
     if (fingerprint) q.set('fingerprint', fingerprint);
-    const { status, data } = await getJSON(`${BASE}/v1/contracts/${contract}/events?${q}`, { headers: keyHeaders() });
+    const { status, data } = await apiGet(`/v1/contracts/${contract}/events?${q}`);
     if (status !== 200 || !data || data.success !== true) {
       return { ok: false, reason: `trongrid http ${status}` };
     }

@@ -23,11 +23,11 @@ function apiKey() {
   return k;
 }
 
-/** JSON-RPC（Helius RPC 优先，公共节点兜底）：仅用于最新块 */
+/** JSON-RPC（Helius RPC 优先 → publicnode 的 Solana 节点（VPS 直连实测可达）→ 官方公共节点兜底） */
 async function rpcCall(method, params) {
   const urls = KEY()
-    ? [`https://mainnet.helius-rpc.com/?api-key=${KEY()}`]
-    : ['https://api.mainnet-beta.solana.com'];
+    ? [`https://mainnet.helius-rpc.com/?api-key=${KEY()}`, 'https://solana-rpc.publicnode.com']
+    : ['https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
   let lastErr;
   for (const url of urls) {
     try {

@@ -9,15 +9,15 @@ const { sleep } = require('./http');
 // ERC-20 Transfer 事件签名 keccak256("Transfer(address,address,uint256)")
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
-// 每链节点池：轮换分摊限流（BSC/Base 用官方节点兜底 publicnode 的 WAF 敏感）；RPC_URL_<CHAIN> 环境变量覆盖（单地址）
-// BSC 实测（2026-09-28 VPS）：官方 dataseed 对热合约 getLogs 任何跨度都 "limit exceeded"、meowrpc 不支持
-// eth_getLogs——入池只会污染轮换（错误覆盖 publicnode 的范围提示），故仅保留 publicnode + 1rpc（限 50 块/次）
+// 每链节点池：2026-09-28 VPS 直连实测排序（全部矩阵验证通过；llamarpc 全挂、cloudflare-eth 限流、
+// polygon-rpc.com 已 401 强制鉴权均已剔除）。BSC 的 dataseed 块号/冷合约可用但热合约 getLogs 硬限制
+// ——rpcCall 的范围提示保留机制保证它不再污染 publicnode 的可行动错误。
 const RPC_ENDPOINTS = {
-  ethereum: ['https://ethereum-rpc.publicnode.com'],
-  bsc: ['https://bsc-rpc.publicnode.com', 'https://1rpc.io/bnb'],
-  arbitrum: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc'],
-  base: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
-  polygon: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'],
+  ethereum: ['https://ethereum-rpc.publicnode.com', 'https://eth.drpc.org', 'https://1rpc.io/eth'],
+  bsc: ['https://bsc-rpc.publicnode.com', 'https://1rpc.io/bnb', 'https://bsc-dataseed.bnbchain.org'],
+  arbitrum: ['https://arbitrum-one-rpc.publicnode.com', 'https://arb1.arbitrum.io/rpc', 'https://arb.drpc.org'],
+  base: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://base.drpc.org'],
+  polygon: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon.drpc.org', 'https://1rpc.io/matic'],
 };
 
 // 轮换指针：某节点连续失败时切到池内下一个（进程内记忆，均摊限流压力）
