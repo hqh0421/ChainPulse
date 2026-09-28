@@ -6,14 +6,14 @@
     "0x21a31ee1afc51d94c2efccaa2092ad1028285549": "Binance 热钱包15",
     "0xf89d7b9c864f589bbf53a82105107622b35eaa40": "Bybit 热钱包",
     "0x5754284f345afc66a98fbb0a0afe71e0f007b949": "Tether 金库",
-    "0x00acd5005200e7009beb000000e35e1e002b5565": "ETH 高频大额①"
+    "0x00acd5005200e7009beb000000e35e1e002b5565": "ETH 高频合约①"
   },
   "bsc": {
     "0x8894e0a0c962cb723c1976a4421c95949be2d4e3": "Binance BSC 热钱包"
   },
   "base": {
-    "0x61040e143a77f165ba44543af4a079f2c809d14b": "Base 高频鲸鱼①",
-    "0xb2cc224c1c9fee385f8ad6a55b4d94e92359dc59": "Base 高频鲸鱼②",
-    "0xb093da272a66d47b7445ca389cebdc6d3ac7753d": "Base 高频鲸鱼③"
+    "0x61040e143a77f165ba44543af4a079f2c809d14b": "Base 高频合约①",
+    "0xb2cc224c1c9fee385f8ad6a55b4d94e92359dc59": "Base 高频合约②",
+    "0xb093da272a66d47b7445ca389cebdc6d3ac7753d": "Base 高频合约③"
   }
 }
