@@ -23,7 +23,9 @@ VOLUME ["/app/data", "/app/logs"]
 EXPOSE 8399
 
 # 健康检查：API 可用即健康
+# 用原生 http 模块 + 127.0.0.1：绕开 NODE_USE_ENV_PROXY/HTTPS_PROXY 对 fetch 的代理劫持
+# （容器配置 HTTPS_PROXY 时，fetch 会被 Node24 代理导致 healthcheck 超时；http.get 不读该环境变量）
 HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
-  CMD node -e "fetch('http://localhost:8399/api/overview').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+  CMD node -e "require('http').get('http://127.0.0.1:8399/api/overview',r=>{r.resume();process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1))"
 
 CMD ["node", "src/api.js"]
