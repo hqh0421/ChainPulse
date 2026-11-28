@@ -10,6 +10,9 @@
     "collect": "chcp 65001 >nul & node src/collect.js",
     "collect-whales": "chcp 65001 >nul & node src/collect-whales.js",
     "sync-contracts": "chcp 65001 >nul & node src/sync-contracts.js",
+    "sync-market": "chcp 65001 >nul & node src/sync-market.js",
+    "classify": "chcp 65001 >nul & node src/classify-commits.js",
+    "push-alerts": "chcp 65001 >nul & node src/push-alerts.js",
     "dev": "chcp 65001 >nul & node src/api.js",
     "discover": "chcp 65001 >nul & node src/discover-web.js"
   },

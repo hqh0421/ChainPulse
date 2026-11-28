@@ -142,6 +142,26 @@ CREATE TABLE IF NOT EXISTS whale_cursors (
   updated_at TEXT,
   UNIQUE(chain, contract)
 );
+
+-- V2.3 市场脉搏：DefiLlama 每日快照（TVL 按 gecko_id 映射到币种；价格批量取）
+CREATE TABLE IF NOT EXISTS market_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  coin_id INTEGER NOT NULL REFERENCES coins(id),
+  tvl_usd REAL,                        -- 该币原生链 TVL（L1 gas token 语义；ERC20 代币为 NULL）
+  price_usd REAL,                      -- DefiLlama 现价（CoinGecko 之外第二价源）
+  captured_at TEXT NOT NULL,
+  UNIQUE(coin_id, captured_at)
+);
+CREATE INDEX IF NOT EXISTS idx_market_coin_time ON market_snapshots(coin_id, captured_at DESC);
+
+-- V2.3 推送状态：每条预警按 规则+渠道 记录已推送时的 last_seen，避免重复刷屏
+CREATE TABLE IF NOT EXISTS notify_state (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  channel TEXT NOT NULL,               -- telegram | discord
+  alert_key TEXT NOT NULL,             -- coin_id:rule
+  last_seen TEXT NOT NULL,
+  UNIQUE(channel, alert_key)
+);
 `);
 
 // 轻量迁移：旧库补列
@@ -151,5 +171,7 @@ try { db.exec('ALTER TABLE repos ADD COLUMN description TEXT'); } catch (e) {}
 try { db.exec('ALTER TABLE repos ADD COLUMN readme_intro TEXT'); } catch (e) {}
 try { db.exec('ALTER TABLE coins ADD COLUMN price_usd REAL'); } catch (e) {}  // V2：榜单同步时刷新，大额 USD 折算用
 try { db.exec('ALTER TABLE address_labels ADD COLUMN type TEXT'); } catch (e) {}  // exchange | issuer（KPI 交易所流向分类用）
+try { db.exec('ALTER TABLE commits ADD COLUMN semantic_tag TEXT'); } catch (e) {}  // V2.3：LLM/bugfix/feature 等语义标签
+try { db.exec('ALTER TABLE commits ADD COLUMN semantic_source TEXT'); } catch (e) {}  // V2.3：rule | llm（标签来源）
 
 module.exports = db;

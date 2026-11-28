@@ -382,15 +382,20 @@ tailwind.config = {
                 <div id="chainDivergence" class="hidden mb-3 text-xs px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 leading-relaxed"></div>
                 <div id="chainStats" class="grid grid-cols-3 gap-2 mb-4"></div>
                 <div id="chainTop" class="space-y-2"></div>
-                <div id="chainEmpty" class="hidden text-xs text-slate-500 text-center py-4">该币种暂无链上大额转账记录（覆盖 5 条 EVM 链 · Top 300 合约）</div>
+                <div id="chainEmpty" class="hidden text-xs text-slate-500 text-center py-4">该币种暂无链上大额转账记录（覆盖 8 条链 · Top 300 合约）</div>
               </div>
             </div>
-            <div class="bg-night-800 border border-dashed border-night-500 rounded-xl p-5">
-              <div class="flex items-center gap-2 mb-2">
-                <h2 class="font-semibold text-slate-300">Market 市场脉搏</h2>
-                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-400">V3+</span>
+            <div class="bg-night-800 border border-night-600 rounded-xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-night-600 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <h2 class="font-semibold text-slate-100">Market 市场脉搏</h2>
+                <span class="ml-auto text-[10px] text-slate-500">DefiLlama · 每日快照</span>
               </div>
-              <p class="text-xs text-slate-500 leading-relaxed">价格、成交量、TVL 与市值将在此展示，用于"链上热、开发冷"类背离信号分析。</p>
+              <div class="px-5 py-4">
+                <div id="marketStats" class="grid grid-cols-3 gap-2 mb-3"></div>
+                <div id="marketSem" class="text-xs text-slate-500"></div>
+                <div id="marketEmpty" class="hidden text-xs text-slate-500 text-center py-3">市场快照将在下一轮调度后可用</div>
+              </div>
             </div>
           </div>
         </div>
@@ -401,7 +406,7 @@ tailwind.config = {
         <div class="flex flex-wrap items-center gap-3 mb-6">
           <div>
             <h1 class="text-2xl font-bold text-slate-50">大额交易监控</h1>
-            <p class="text-sm text-slate-500 mt-0.5">市值 Top 300 币种 · 5 条 EVM 链 ERC-20 大额转账 · 按 USD 价值分级 · 随 12h 调度更新</p>
+            <p class="text-sm text-slate-500 mt-0.5">市值 Top 300 币种 · 8 链大额转账（EVM 5 链 + Tron/Solana/BTC）· 按 USD 价值分级 · 随 12h 调度更新</p>
           </div>
           <span class="ml-auto text-[11px] px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">实时数据</span>
         </div>
@@ -665,7 +670,7 @@ let currentCoinId = null;
 async function openDetail(id){
   currentCoinId = id;
   const d = await api('/api/coins/' + id);
-  const { coin, metrics: m, repos, trend, contributors, recent, alerts, whales, divergence } = d;
+  const { coin, metrics: m, repos, trend, contributors, recent, alerts, whales, divergence, divergences = [], market = {}, semantics = {} } = d;
   $('detailName').textContent = coin.name;
   // 仓库渲染为可点击的 GitHub 链接（新标签打开）
   const repoLinks = repos.length
@@ -737,18 +742,13 @@ async function openDetail(id){
     </div>`;
   }).join('') || '<div class="text-sm text-slate-500">暂无贡献者数据</div>';
 
-  $('detailCommits').innerHTML = recent.map(c => `
-    <div class="px-5 py-3 flex items-center gap-3 text-sm hover:bg-night-700/30 transition-colors">
-      <span class="font-mono text-xs text-pulse-300 shrink-0">${c.sha.slice(0, 7)}</span>
-      <span class="text-slate-200 truncate min-w-0" title="${c.message || ''}">${c.message || ''}</span>
-      <span class="ml-auto text-[11px] text-slate-500 shrink-0 hidden sm:inline">${timeAgo(c.time)}</span>
-      <span class="num text-[11px] shrink-0 w-24 text-right"><span class="text-emerald-400">+${c.adds ?? '?'}</span> <span class="text-rose-400">-${c.dels ?? '?'}</span></span>
-    </div>`).join('') || '<div class="px-5 py-10 text-center text-slate-500 text-sm">暂无 commit 数据</div>';
-
   // On-chain 链上脉搏（口径同大额页 KPI：排除铸造/销毁与口径异常单）
   const w = whales || { count24h: 0, usd24h: 0, inflowEx24h: 0, outflowEx24h: 0, top: [] };
-  if (divergence) { $('chainDivergence').textContent = '⚠ 背离信号：' + divergence; $('chainDivergence').classList.remove('hidden'); }
-  else $('chainDivergence').classList.add('hidden');
+  const sigs = divergences.length ? divergences : (divergence ? [{ text: divergence, severity: 'mid' }] : []);
+  if (sigs.length) {
+    $('chainDivergence').innerHTML = sigs.map(s => `<div class="${s === sigs[sigs.length - 1] ? '' : 'mb-1.5'}">⚠ ${esc(s.text)}</div>`).join('');
+    $('chainDivergence').classList.remove('hidden');
+  } else $('chainDivergence').classList.add('hidden');
   const net = w.inflowEx24h - w.outflowEx24h;
   const netCell = Math.abs(net) > 5e5
     ? `<div class="num text-base font-bold ${net > 0 ? 'text-rose-400' : 'text-emerald-400'}">${net > 0 ? '流入' : '流出'} ${usdFmt(Math.abs(net))}</div><div class="text-[10px] text-slate-500">交易所（24h 净）</div>`
@@ -766,6 +766,29 @@ async function openDetail(id){
       <span class="ml-auto truncate text-slate-400" title="${esc(t.from_addr)} → ${esc(t.to_addr)}">${sideName(t.from_addr, t.from_label, t.from_watch_alias, 'from')} ${flowSep(t.from_label_type, t.to_label_type)} ${sideName(t.to_addr, t.to_label, t.to_watch_alias, 'to')}</span>
     </div>`).join('');
   $('chainEmpty').classList.toggle('hidden', w.count24h > 0 || w.top.length > 0);
+
+  // Market 市场脉搏（DefiLlama 快照）+ 语义分布
+  const hasMkt = market.tvlUsd != null || market.priceUsd != null;
+  $('marketEmpty').classList.toggle('hidden', hasMkt);
+  const chg = v => v == null ? '<span class="text-slate-600">—</span>' : `<span class="${v > 0 ? 'text-emerald-400' : 'text-rose-400'}">${v > 0 ? '+' : ''}${v}%</span>`;
+  $('marketStats').innerHTML = `
+    <div class="bg-night-700/40 rounded-lg py-2.5"><div class="num text-base font-bold text-slate-50">${market.tvlUsd != null ? usdFmt(market.tvlUsd) : '—'}</div><div class="text-[10px] text-slate-500">原生链 TVL ${chg(market.tvlChg7d)}</div></div>
+    <div class="bg-night-700/40 rounded-lg py-2.5"><div class="num text-base font-bold text-slate-50">${market.priceUsd != null ? '$' + (market.priceUsd >= 1 ? market.priceUsd.toLocaleString('en-US',{maximumFractionDigits:2}) : market.priceUsd.toFixed(4)) : '—'}</div><div class="text-[10px] text-slate-500">现价 7D ${chg(market.priceChg7d)}</div></div>
+    <div class="bg-night-700/40 rounded-lg py-2.5"><div class="num text-base font-bold ${semantics.coreRatio != null ? (semantics.coreRatio >= 50 ? 'text-emerald-400' : 'text-amber-400') : 'text-slate-50'}">${semantics.coreRatio != null ? semantics.coreRatio + '%' : '—'}</div><div class="text-[10px] text-slate-500">核心开发占比</div></div>`;
+  const semTags = (semantics.tags || []).filter(t => t.n > 0).sort((a, b) => b.n - a.n);
+  $('marketSem').innerHTML = semTags.length
+    ? `<div class="flex flex-wrap gap-1.5 mb-1.5">${semTags.map(t => `<span class="px-1.5 py-0.5 rounded text-[10px]" style="background:${t.color}22;color:${t.color}" title="${t.core ? '核心开发' : '非核心'}">${t.label} ${t.n}</span>`).join('')}</div><div class="text-[10px] text-slate-600">基于 ${semantics.total} 条 commit 语义分类 · 已排除 bot/文档</div>`
+    : '<div class="text-[10px] text-slate-600">commit 语义分类将在下一轮调度后可用</div>';
+
+  // 最近 commits 加语义标签
+  $('detailCommits').innerHTML = recent.map(c => `
+    <div class="px-5 py-3 flex items-center gap-3 text-sm hover:bg-night-700/30 transition-colors">
+      <span class="font-mono text-xs text-pulse-300 shrink-0">${c.sha.slice(0, 7)}</span>
+      ${c.semantic_tag ? `<span class="shrink-0 px-1.5 py-0.5 rounded text-[10px]" style="background:${SEM_TAG_COLOR[c.semantic_tag] || '#888780'}22;color:${SEM_TAG_COLOR[c.semantic_tag] || '#888780'}">${SEM_TAG_LABEL[c.semantic_tag] || c.semantic_tag}</span>` : ''}
+      <span class="text-slate-200 truncate min-w-0" title="${esc(c.message || '')}">${esc(c.message || '')}</span>
+      <span class="ml-auto text-[11px] text-slate-500 shrink-0 hidden sm:inline">${timeAgo(c.time)}</span>
+      <span class="num text-[11px] shrink-0 w-24 text-right"><span class="text-emerald-400">+${c.adds ?? '?'}</span> <span class="text-rose-400">-${c.dels ?? '?'}</span></span>
+    </div>`).join('') || '<div class="px-5 py-10 text-center text-slate-500 text-sm">暂无 commit 数据</div>';
 
   showPage('detail');
 }
@@ -794,6 +817,9 @@ function renderAlertRules(){
 // 本页所有动态插值一律经 esc() 转义后输出（doc 03 §4.7 约定）
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W_LEVELS = { 1:['🟢','≥ $100K','text-emerald-400'], 2:['🟡','≥ $1M','text-amber-300'], 3:['🟠','≥ $10M','text-orange-400'], 4:['🔴','≥ $100M','text-rose-400'] };
+// 语义标签映射（与 src/lib/semantics.js TAGS 保持一致）
+const SEM_TAG_LABEL = { feature:'功能', bugfix:'修复', security:'安全', refactor:'重构', perf:'性能', test:'测试', chore:'杂务', docs:'文档', other:'其他' };
+const SEM_TAG_COLOR = { feature:'#1D9E75', bugfix:'#A32D2D', security:'#993C1D', refactor:'#534AB7', perf:'#BA7517', test:'#5F5E5A', chore:'#888780', docs:'#888780', other:'#888780' };
 const W_CHAIN_LABEL = { ethereum:'Ethereum', bsc:'BSC', arbitrum:'Arbitrum', base:'Base', polygon:'Polygon', tron:'Tron', solana:'Solana', bitcoin:'Bitcoin' };
 const W_EXPLORER = { ethereum:'https://etherscan.io/tx/', bsc:'https://bscscan.com/tx/', arbitrum:'https://arbiscan.io/tx/', base:'https://basescan.org/tx/', polygon:'https://polygonscan.com/tx/', tron:'https://tronscan.org/#/transaction/', solana:'https://solscan.io/tx/', bitcoin:'https://mempool.space/tx/' };
 let wLevel = 0, wChain = '', wHours = 24, wKw = '', wWatch = false;

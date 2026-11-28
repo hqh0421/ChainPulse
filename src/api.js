@@ -10,6 +10,9 @@ const db = require('./db');
 const scheduler = require('./scheduler');
 const gh = require('./lib/gh');
 const logger = require('./lib/logger');
+const { TAGS, CORE_TAGS } = require('./lib/semantics');
+const { usdFmt } = require('./lib/market');
+const { toCSV } = require('./lib/csv');
 
 const PORT = Number(process.env.PORT) || 8399;
 const WEB_DIR = path.join(__dirname, '..', 'web');
@@ -157,7 +160,7 @@ const server = http.createServer(async (req, res) => {
         WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT} AND cm.committed_at >= datetime('now','-30 days')
         GROUP BY author ORDER BY commits DESC LIMIT 5`).all(id);
       const recent = db.prepare(`
-        SELECT cm.sha, cm.author_login AS author, cm.committed_at AS time, cm.message, cm.additions AS adds, cm.deletions AS dels
+        SELECT cm.sha, cm.author_login AS author, cm.committed_at AS time, cm.message, cm.additions AS adds, cm.deletions AS dels, cm.semantic_tag
         FROM commits cm JOIN repos r ON r.id=cm.repo_id
         WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
         ORDER BY cm.committed_at DESC LIMIT 8`).all(id);
@@ -183,16 +186,58 @@ const server = http.createServer(async (req, res) => {
         LEFT JOIN watch_wallets wf ON wf.chain=t.chain AND wf.address=t.from_addr
         LEFT JOIN watch_wallets wt ON wt.chain=t.chain AND wt.address=t.to_addr
         WHERE t.coin_id=? ORDER BY t.block_time DESC LIMIT 5`).all(id);
-      // 「代码 × 资金」背离雏形：开发趋势（30D 环比，同 F-007 口径）× 交易所净流向（24h，±$50 万阈值）
-      let divergence = null;
+      // ── V2.3 市场脉搏：DefiLlama 最新快照 + 7 天环比 ──
+      const mkt = db.prepare(`SELECT tvl_usd, price_usd, captured_at FROM market_snapshots WHERE coin_id=? ORDER BY captured_at DESC LIMIT 1`).get(id) || {};
+      const mkt7 = db.prepare(`SELECT tvl_usd, price_usd FROM market_snapshots WHERE coin_id=? AND captured_at <= datetime('now','-6 days') ORDER BY captured_at DESC LIMIT 1`).get(id) || {};
+      const pct = (now, old) => (now != null && old != null && old !== 0) ? Math.round((now / old - 1) * 1000) / 10 : null;
+      const market = {
+        tvlUsd: mkt.tvl_usd ?? null, tvlChg7d: pct(mkt.tvl_usd, mkt7.tvl_usd),
+        priceUsd: mkt.price_usd ?? coin.price_usd ?? null, priceChg7d: pct(mkt.price_usd, mkt7.price_usd),
+        capturedAt: mkt.captured_at || null,
+      };
+
+      // ── V2.3 语义分布：核心开发占比（反刷量核心指标）──
+      const semRows = db.prepare(`
+        SELECT cm.semantic_tag tag, COUNT(*) n FROM commits cm JOIN repos r ON r.id=cm.repo_id
+        WHERE r.coin_id=? AND r.non_protocol=0 AND cm.doc_only=0 ${BOT}
+          AND cm.committed_at >= datetime('now','-30 days') AND cm.semantic_tag IS NOT NULL
+        GROUP BY cm.semantic_tag`).all(id);
+      const semTotal = semRows.reduce((s, r) => s + r.n, 0);
+      const coreN = semRows.filter(r => CORE_TAGS.includes(r.tag)).reduce((s, r) => s + r.n, 0);
+      const semantics = {
+        total: semTotal,
+        coreRatio: semTotal ? Math.round(coreN / semTotal * 1000) / 10 : null,
+        tags: semRows.map(r => ({ ...r, label: TAGS[r.tag]?.label || r.tag, color: TAGS[r.tag]?.color || '#888780', core: TAGS[r.tag]?.core || false })),
+      };
+
+      // ── V2.3 真背离信号：开发趋势 × 资金流向 × 市场（TVL/价格）三维交叉 ──
+      const divergences = [];
       const netEx = wIn.v - wOut.v;
-      const devDown = metrics.prev30 >= 10 && metrics.c30 < metrics.prev30 * 0.5;
-      const devUp = metrics.prev30 >= 10 && metrics.c30 > metrics.prev30 * 2;
-      if (devUp && netEx > 5e5) divergence = `开发升温（30D 环比 +${Math.round((metrics.c30 / metrics.prev30 - 1) * 100)}%）× 大额资金净流入交易所 ${usdFmtCn(netEx)}（潜在抛压）`;
-      else if (devDown && netEx < -5e5) divergence = `开发降温（30D 环比 -${Math.round((1 - metrics.c30 / metrics.prev30) * 100)}%）× 大额资金净提币离所 ${usdFmtCn(-netEx)}`;
+      const devChg = metrics.prev30 >= 10 ? (metrics.c30 / metrics.prev30 - 1) : null;
+      const devDown = devChg != null && devChg <= -0.5;
+      const devUp = devChg != null && devChg >= 1;
+      const devPct = devChg != null ? Math.round(Math.abs(devChg) * 100) : 0;
+      // 规则 1（对标 DeveloperActivity building-while-price-falls）：开发升温 × 价格下跌
+      if (market.priceChg7d != null && market.priceChg7d <= -10 && (devUp || metrics.c30 >= 20))
+        divergences.push({ type: 'build_price_fall', severity: 'mid', text: `开发活跃（30D ${metrics.c30} commits）但价格 7 天跌 ${Math.abs(market.priceChg7d)}% —— 逆势建设信号` });
+      // 规则 2：开发降温 × 价格/TVL 上涨（基本面与热度背离，风险）
+      const mktUp = market.priceChg7d != null && market.priceChg7d >= 15 || market.tvlChg7d != null && market.tvlChg7d >= 15;
+      if (devDown && mktUp)
+        divergences.push({ type: 'cool_hot', severity: 'high', text: `开发降温（30D 环比 -${devPct}%）但市场走热（价格 ${market.priceChg7d != null ? '+' + market.priceChg7d + '%' : '—'} / TVL ${market.tvlChg7d != null ? '+' + market.tvlChg7d + '%' : '—'}）—— 热度缺乏研发支撑` });
+      // 规则 3（原 V2.1）：开发升温 × 净流入交易所（潜在抛压）
+      if (devUp && netEx > 5e5)
+        divergences.push({ type: 'dev_inflow', severity: 'mid', text: `开发升温（30D 环比 +${devPct}%）× 大额资金净流入交易所 ${usdFmtCn(netEx)}（潜在抛压）` });
+      // 规则 4：开发降温 × 净提币离所（囤币信号）
+      if (devDown && netEx < -5e5)
+        divergences.push({ type: 'dev_outflow', severity: 'low', text: `开发降温（30D 环比 -${devPct}%）× 大额资金净提币离所 ${usdFmtCn(-netEx)}` });
+      // 规则 5：核心开发占比过低（刷量嫌疑）
+      if (semantics.total >= 20 && semantics.coreRatio != null && semantics.coreRatio < 20)
+        divergences.push({ type: 'low_core', severity: 'mid', text: `核心开发占比仅 ${semantics.coreRatio}%（${semantics.total} 条已分类 commit）—— 大量杂务/文档提交，注意刷量` });
+
+      const divergence = divergences[0]?.text || null;  // 兼容旧前端单条文案
       return json(res, 200, { coin, metrics, repos, trend, contributors, recent, alerts, prev30: metrics.prev30,
         whales: { count24h: wc.n, usd24h: wc.usd, inflowEx24h: wIn.v, outflowEx24h: wOut.v, top: wTop },
-        divergence });
+        market, semantics, divergences, divergence });
     }
 
     if (url.pathname === '/api/events') {
@@ -283,6 +328,51 @@ const server = http.createServer(async (req, res) => {
       const chains = db.prepare(`SELECT chain, COUNT(*) n FROM transfers GROUP BY chain ORDER BY n DESC`).all();
       const levels = db.prepare(`SELECT level, COUNT(*) n FROM transfers GROUP BY level`).all();
       return json(res, 200, { chains, levels });
+    }
+
+    // ---------- V2.3 市场脉搏 ----------
+    if (url.pathname === '/api/market') {
+      const id = Number(url.searchParams.get('coin_id')) || 0;
+      if (id) {
+        const rows = db.prepare(`SELECT tvl_usd, price_usd, captured_at FROM market_snapshots WHERE coin_id=? ORDER BY captured_at DESC LIMIT 30`).all(id);
+        return json(res, 200, rows);
+      }
+      const latest = db.prepare(`SELECT MAX(captured_at) t FROM market_snapshots`).get()?.t;
+      const rows = latest ? db.prepare(`
+        SELECT co.id, co.symbol, co.name, co.rank, ms.tvl_usd, ms.price_usd, ms.captured_at
+        FROM market_snapshots ms JOIN coins co ON co.id=ms.coin_id
+        WHERE ms.captured_at=? ORDER BY ms.tvl_usd DESC`).all(latest) : [];
+      return json(res, 200, { capturedAt: latest, count: rows.length, items: rows });
+    }
+
+    // ---------- V2.3 CSV 导出（零依赖，复用 lib/csv）----------
+    if (url.pathname.startsWith('/api/export/')) {
+      const kind = url.pathname.split('/')[3];
+      let rows = [], columns = [], name = kind;
+      if (kind === 'coins') {
+        const cm = coinMetrics(`AND co.status='active'`);
+        rows = cm;
+        columns = [['symbol','代币'],['name','项目'],['rank','市值排名'],['c30','30D Commits'],['devs30','活跃开发者'],['adds','代码增'],['dels','代码删'],['score','活跃分'],['price_usd','价格USD']].map(([key,label]) => ({key,label}));
+      } else if (kind === 'alerts') {
+        rows = db.prepare(`SELECT a.rule, a.severity, a.detail, a.last_seen, co.name AS coin, co.symbol FROM alerts a LEFT JOIN coins co ON co.id=a.coin_id ORDER BY a.last_seen DESC`).all();
+        columns = [['symbol','代币'],['coin','项目'],['rule','规则'],['severity','级别'],['detail','详情'],['last_seen','最近触发']].map(([key,label]) => ({key,label}));
+      } else if (kind === 'whales') {
+        const hours = Math.min(Number(url.searchParams.get('hours')) || 24, 720);
+        rows = db.prepare(`SELECT t.block_time, t.chain, t.symbol, t.amount_usd, t.level, t.from_addr, t.to_addr, co.name AS coin FROM transfers t LEFT JOIN coins co ON co.id=t.coin_id WHERE t.block_time >= datetime('now', ?) ORDER BY t.block_time DESC LIMIT 5000`).all(`-${hours} hours`);
+        columns = [['block_time','时间'],['chain','链'],['coin','项目'],['symbol','代币'],['amount_usd','USD价值'],['level','级别'],['from_addr','From'],['to_addr','To']].map(([key,label]) => ({key,label}));
+      } else if (kind === 'commits') {
+        const coinId = Number(url.searchParams.get('coin_id')) || 0;
+        rows = db.prepare(`SELECT co.symbol, cm.committed_at, cm.message, cm.semantic_tag, cm.author_login, cm.additions, cm.deletions FROM commits cm JOIN repos r ON r.id=cm.repo_id JOIN coins co ON co.id=r.coin_id WHERE (?=0 OR co.id=?) AND cm.doc_only=0 ORDER BY cm.committed_at DESC LIMIT 10000`).all(coinId, coinId);
+        columns = [['symbol','代币'],['committed_at','时间'],['semantic_tag','语义'],['author_login','作者'],['message','消息'],['additions','增'],['deletions','删']].map(([key,label]) => ({key,label}));
+      } else {
+        return json(res, 404, { error: 'unknown export type' });
+      }
+      res.writeHead(200, {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': `attachment; filename="chainpulse-${name}-${new Date().toISOString().slice(0,10)}.csv"`,
+        'access-control-allow-origin': '*',
+      });
+      return res.end(toCSV(rows, columns));
     }
 
     // ---------- 调度引擎状态 ----------

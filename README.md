@@ -20,7 +20,7 @@ npm run map-repos -- --limit 5
 # 3. 采集开发数据（建议设置 GITHUB_TOKEN，无 token 时限额 60 次/小时）
 GITHUB_TOKEN=ghp_xxx npm run collect          # 或 npm run collect -- --limit 3
 
-# 4. V2 链上大额：先建 5 链合约映射（增量；首轮全量约 11 分钟），再采集大额转账
+# 4. V2 链上大额：先建 8 链合约映射（增量；首轮全量约 11 分钟），再采集大额转账
 npm run sync-contracts
 ETHERSCAN_API_KEYS=xxx npm run collect-whales   # key 免费申请：https://etherscan.io/apis
 
@@ -53,7 +53,7 @@ node -e "require('./src/scheduler').runCycle('手动').then(()=>process.exit(0))
 ```
 CoinGecko 榜单 ──► sync-coins ──► coins（市值排名/价格/链/赛道）
       │                                │
-      ├── sync-contracts ──► token_contracts（5 链合约三元组）
+      ├── sync-contracts ──► token_contracts（8 链合约三元组）
       ├── 官网爬取（discover-web，主链路）──► repos（官方自指链接优先）
       └── CoinGecko links（map-repos，兜底）──► repos（star 最高）
                                                   │

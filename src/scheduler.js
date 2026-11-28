@@ -1,5 +1,5 @@
 'use strict';
-/** 内置调度引擎：定时自动执行 榜单同步 → 官网映射发现 → CoinGecko 兜底 → 增量采集 → 数据清理
+/** 内置调度引擎：定时自动执行 榜单同步 → 官网映射发现 → CoinGecko 兜底 → 增量采集 → 市场快照 → 语义分类 → 预警推送 → 数据清理
  *  由 api.js 启动；状态通过 /api/scheduler 暴露；支持手动触发（runCycle）。
  */
 const dotenv = require('./lib/dotenv');
@@ -66,6 +66,12 @@ async function runCycle(trigger = '定时') {
     ['collect.js', ['--limit', '300'], 60 * 60 * 1000, '增量采集（GitHub）'],
     // V2 链上大额：脚本内自判开关与 key（未配置 ETHERSCAN_API_KEYS 时记日志跳过，不报错）
     ['collect-whales.js', ['--limit', '300'], 60 * 60 * 1000, '大额转账采集（Etherscan）'],
+    // V2.3 市场脉搏：DefiLlama TVL + 现价快照（当日去重，失败不阻塞）
+    ['sync-market.js', [], 5 * 60 * 1000, '市场快照同步（DefiLlama）'],
+    // V2.3 语义分类：规则优先，可选 LLM（失败静默降级，不阻塞）
+    ['classify-commits.js', ['--limit', '3000'], 20 * 60 * 1000, 'Commit 语义分类'],
+    // V2.3 预警推送：Telegram / Discord（未配置渠道自动跳过）
+    ['push-alerts.js', [], 5 * 60 * 1000, '预警推送（Telegram/Discord）'],
   ];
   try {
     for (const [script, args, timeout, label] of stepDefs) {
