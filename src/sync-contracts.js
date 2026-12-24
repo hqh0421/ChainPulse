@@ -76,8 +76,10 @@ async function main() {
     const coin = coins.find(c => c.cg_id === cgId);
     if (!coin) continue;
     for (const [chainKey, addrs] of Object.entries(chains)) {
-      // 覆盖文件的 key 直接用本项目链名；兼容 CoinGecko 平台名写法
-      const chain = PLATFORM_MAP[chainKey] || (Object.values(PLATFORM_MAP).includes(chainKey) ? chainKey : null);
+      // 覆盖文件的 key 直接用本项目链名；兼容 CoinGecko 平台名写法；bitcoin 等无合约链走 CHAIN_ADDR_RE 声明
+      const chain = PLATFORM_MAP[chainKey]
+        || (Object.values(PLATFORM_MAP).includes(chainKey) ? chainKey : null)
+        || (CHAIN_ADDR_RE[chainKey] && chainKey !== '__evm' ? chainKey : null);
       if (!chain) continue;
       for (const raw of (Array.isArray(addrs) ? addrs : [addrs])) {
         const contract = /^0x/.test(String(raw)) ? String(raw).toLowerCase() : String(raw);
