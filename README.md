@@ -1,5 +1,8 @@
 # ChainPulse 链脉 · V1 Crypto Code Radar + V2 链上大额
 
+> **现行上下文（默认入口）**：[docs/CURRENT_CONTEXT.md](docs/CURRENT_CONTEXT.md)。本 README 中早期规划/历史叙述及未列入白名单的文档只用于追溯；不得替代最新经核实的代码与验收状态。
+
+
 Crypto 项目情报平台：**市值 Top 300 币种的开源项目开发活跃度雷达（V1）+ 链上大额转账监控（V2）**。
 
 - 零依赖：Node.js ≥ 24（内置 `node:sqlite` / `fetch` / `node:http`），无需 npm install

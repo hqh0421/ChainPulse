@@ -1,5 +1,8 @@
 # ChainPulse 链脉 · 文档中心
 
+> **默认文档准入与当前状态**：[CURRENT_CONTEXT.md](CURRENT_CONTEXT.md)。以下完整目录仅作人工导航，历史版本/草案/归档不纳入默认上下文。
+
+
 > **ChainPulse — Crypto Intelligence Platform**
 > 持续感知 Crypto 项目的代码、链上资金与市场动态。
 
