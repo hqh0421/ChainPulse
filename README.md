@@ -1,114 +1,118 @@
-# ChainPulse 链脉
+# ChainPulse
 
-**简体中文** · [English](README.en.md)
+**English** | [简体中文](README.zh-CN.md)
 
-面向研究的 Crypto 项目情报平台：**市值 Top 300 币种的公开代码仓库开发活跃度雷达（V1）+ 链上大额转账监控（V2）**。
+A crypto project intelligence platform for research: **V1 Crypto Code Radar** tracks development activity across public code repositories associated with the top 300 cryptocurrencies by market capitalization; **V2** monitors large on-chain transfers.
 
-- 零依赖：Node.js ≥ 24（内置 `node:sqlite` / `fetch` / `node:http`），无需 npm install
-- 数据范围：市值 Top 300 币种（CoinGecko 榜单驱动），跌出榜自动归档停采
-- 采集口径：默认每 12h 调度一轮，增量采集；代码数据已排除 bot 与文档类提交；链上大额按 USD 价值分级（≥$100K 入库）
+- Dependency-free runtime: Node.js ≥ 24, using built-in `node:sqlite`, `fetch`, and `node:http`; no `npm install` required.
+- Coverage follows the CoinGecko top-300 list. Assets that leave the list are archived and no longer collected.
+- Collection runs on a 12-hour default schedule, collecting updates incrementally. Code metrics exclude bots and documentation-only commits; on-chain transfers are classified by approximate USD value (stored at ≥$100K by default).
 
-## 快速开始
+## Quick start
 
-> 推荐：复制 `.env.example` 为 `.env`，按需填入自己的 API 凭据，然后直接用 Docker 部署（见下方 Docker 段）。请勿提交 `.env`。以下命令为跨平台的 Node.js 直接调用；原 `npm run` 脚本使用 Windows 命令语法。
+> Recommended: copy `.env.example` to `.env`, fill in your own API credentials as needed, and deploy using Docker below. Never commit `.env`. The direct Node.js commands below are cross-platform; the original npm scripts use Windows command syntax.
 
 ```bash
-# 1. 同步市值 Top 300 币种榜单（CoinGecko 可能需要代理；顺带刷新 price_usd 供大额 USD 折算）
-node src/sync-coins.js # 如需代理，先按 .env.example 配置
+# 1. Synchronize the top 300 assets and prices for USD conversion.
+node src/sync-coins.js                       # Configure a proxy in .env if needed.
 
-# 2. 币种 → GitHub 主仓库自动映射（先小范围验证，去掉 --limit 加 --all 全量）
+# 2. Map assets to GitHub repositories; start small (use --all for all).
 node src/map-repos.js --limit 5
 
-# 3. 采集开发数据（建议设置 GITHUB_TOKEN，无 token 时限额 60 次/小时）
-node src/collect.js --limit 3                 # 全量采集前先小范围验证
+# 3. Collect developer activity; configure a read-only GitHub token.
+node src/collect.js --limit 3               # Start with a small verification run.
 
-# 4. V2 链上大额：先建 8 链合约映射（增量；首轮全量约 11 分钟），再采集大额转账
+# 4. V2 whale transfers: build contract mappings across eight chains first
+#    (incremental; the original README estimated ~11 minutes for a first full run).
 node src/sync-contracts.js
-node src/collect-whales.js                    # 按 .env 配置 API key
+node src/collect-whales.js                   # Configure the API keys in .env.
 
-# 5. 启动服务（内置调度引擎：默认每 12 小时自动 榜单同步+合约/仓库映射+增量采集+大额采集+市场快照+分类+推送+数据清理）
-node src/api.js                               # → http://localhost:8399
+# 5. Start the API and scheduler (default 12 hours):
+#    asset sync + contract/repository mapping + collection + market snapshot
+#    + classification + optional notification + retention cleanup.
+node src/api.js                             # http://localhost:8399
 
-# 手动触发一轮完整周期（不等定时）
-node -e "require('./src/scheduler').runCycle('手动').then(()=>process.exit(0))"
+# Run one full cycle manually, without waiting for the scheduler.
+node -e "require('./src/scheduler').runCycle('manual').then(()=>process.exit(0))"
 ```
 
-> GitHub API 无 token 时限额 60 次/小时，仅够小范围验证；正式跑 Top 300 请在
-> <https://github.com/settings/tokens> 生成只读 token 传入；支持逗号分隔的 `GITHUB_TOKENS`，采集器按配置轮换；请遵守服务方配额和使用条款。
+Unauthenticated GitHub API access has limited capacity; for top-300 monitoring, create a read-only token at <https://github.com/settings/tokens>. The collector supports comma-separated `GITHUB_TOKENS` values and rotates configured credentials. Always respect the actual provider quota and terms.
 
-## 环境变量
+## Environment variables
 
-| 变量 | 说明 |
+| Variable | Description |
 |:---|:---|
-| `GITHUB_TOKENS` | GitHub 只读 token，**逗号分隔可多个**（实际配额以 GitHub 账户及策略为准） |
-| `GITHUB_TOKEN` | 兼容旧写法，等价于 GITHUB_TOKENS 单值 |
-| `GITHUB_STATS_CAP` | 单仓库单次 commit 增删补抓上限（默认：无 token 40 / 有 token 150） |
-| `ETHERSCAN_API_KEYS` | Etherscan V2 key，**逗号分隔可多个**（额度轮换；EVM 适配器覆盖 5 条链，实际权限与限额取决于套餐）；缺少所需凭据时跳过对应链或采用已配置的公共 RPC 路径 |
-| `WHALE_MIN_USD` | 大额入库阈值 USD（默认 100000） |
-| `WHALE_MAX_PAGES` | 单合约单轮翻页上限（默认 3 页 × 1000 条，超限记游标下轮续拉） |
-| `WHALES_ENABLED` / `WHALES_RPC_FALLBACK` | 大额采集总开关 / Etherscan 失败时公共 RPC 兜底开关（均默认开） |
-| `HTTPS_PROXY` + `NODE_USE_ENV_PROXY=1` | 按本机网络条件配置代理，而非固定端口 |
-| `PORT` | API 端口（默认 8399） |
-| `X_CG_DEMO_API_KEY` | CoinGecko Demo API key，榜单和仓库映射使用 |
-| `SCHEDULE_INTERVAL_H` | 调度间隔小时数（代码默认 12） |
-| `WHALES_FORCE_RPC` | `1` 启用 EVM 公共 RPC 路径；节点限制或缺失凭据可能造成覆盖缺口 |
-| `TRONGRID_API_KEY` / `HELIUS_API_KEY` | Tron 可选提额 / Solana Helius 路径必需 |
-| `RPC_URL_BSC` 等 | 按链覆盖 RPC 地址，详见 `.env.example` |
-| `WATCH_MIN_USD` / `WATCH_ALERT_USD` | 关注钱包入库 / 动态阈值，详见 `.env.example` |
-| `SEMANTIC_LLM_URL` / `SEMANTIC_LLM_KEY` / `SEMANTIC_LLM_MODEL` / `SEMANTIC_LLM_DELAY_MS` | 可选低置信度 commit 分类；默认使用规则，启用外部模型可能产生费用 |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `DISCORD_WEBHOOK_URL` | 可选推送；未配置时跳过 |
+| `GITHUB_TOKENS` | One or more comma-separated read-only tokens; limits depend on GitHub account and policy. |
+| `GITHUB_TOKEN` | Legacy single-token configuration. |
+| `GITHUB_STATS_CAP` | Maximum commit-addition/deletion backfills per repository per run (default: 40 without a token, 150 with one). |
+| `ETHERSCAN_API_KEYS` | Comma-separated Etherscan V2 keys; provider quotas and supported chains depend on the plan. The EVM adapter covers five chains; missing credentials may skip chains or use configured public RPC paths. |
+| `WHALE_MIN_USD` | Transfer storage threshold in USD, default 100000. |
+| `WHALE_MAX_PAGES` | Page limit per contract per run, default 3 × 1000 entries; a cursor preserves subsequent progress. |
+| `WHALES_ENABLED` / `WHALES_RPC_FALLBACK` | Collection switch / public RPC fallback on Etherscan failure (both enabled by default). |
+| `HTTPS_PROXY` / `NODE_USE_ENV_PROXY=1` | Configure only as needed for network access. |
+| `PORT` | API port, default 8399. |
+| `X_CG_DEMO_API_KEY` | CoinGecko Demo API key for asset synchronization and repository mapping. |
+| `SCHEDULE_INTERVAL_H` | Collection interval in hours, code default 12. |
+| `WHALES_FORCE_RPC` | Set to `1` for the EVM public RPC path; node limitations or missing credentials can leave coverage gaps. |
+| `TRONGRID_API_KEY` / `HELIUS_API_KEY` | Optional Tron quota increase / required for the Solana Helius path. |
+| `RPC_URL_BSC` etc. | Per-chain RPC overrides; see `.env.example`. |
+| `WATCH_MIN_USD` / `WATCH_ALERT_USD` | Watch-wallet persistence and event thresholds; see `.env.example`. |
+| `SEMANTIC_LLM_URL` / `SEMANTIC_LLM_KEY` / `SEMANTIC_LLM_MODEL` / `SEMANTIC_LLM_DELAY_MS` | Optional classification of low-confidence commits; rules are the default, external model calls may incur charges. |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `DISCORD_WEBHOOK_URL` | Optional notifications; skipped if not configured. |
 
-## 架构
+## Architecture
 
-![链脉架构图](docs/images/architecture.zh-CN.svg)
+![ChainPulse architecture](docs/images/architecture.en.svg)
 
+```text
+CoinGecko list ──► sync-coins ──► coins (cap rank / price / chain / sector)
+      │                              │
+      ├── sync-contracts ──► token_contracts (eight-chain contract tuples)
+      ├── Website discovery (discover-web, primary) ──► repos (official links)
+      └── CoinGecko links (map-repos, fallback) ──► repos (highest stars)
+                                                       │
+GitHub REST ───────────────────► collect ──► commits (60-day window, incremental)
+                                                       │ ├─ events (feed / release)
+                                                       │ └─ alerts (drop / stale / spike / concentration)
+Chain adapters (EVM/Tron/Solana/BTC) ► collect-whales ► transfers (USD levels, cursor)
+                                                       │ └─ L3/L4 whale events
+                                                       ▼
+                              api.js (SQLite aggregation + static hosting) ──► web/
 ```
-CoinGecko 榜单 ──► sync-coins ──► coins（市值排名/价格/链/赛道）
-      │                                │
-      ├── sync-contracts ──► token_contracts（8 链合约三元组）
-      ├── 官网爬取（discover-web，主链路）──► repos（官方自指链接优先）
-      └── CoinGecko links（map-repos，兜底）──► repos（star 最高）
-                                                  │
-GitHub REST ─────────────────────► collect ──► commits（60 天窗口，增量）
-                                                  │   ├─ events（动态 Feed / Release）
-                                                  │   └─ alerts（骤降/停更/激增/集中度）
-链适配器（EVM/Tron/Solana/BTC） ► collect-whales ► transfers（USD 分级 🟢🟡🟠🔴，增量游标）
-                                                  │   └─ L3/L4 生成 whale 动态
-                                                  ▼
-                              api.js（SQLite 聚合查询 + 静态托管）──► web/（前端）
-```
 
-- 指标口径见 [docs/产品/02-PRD-ChainPulse-V1.md](docs/产品/02-PRD-ChainPulse-V1.md) F-003；大额分级见 [docs/技术/03-技术方案-链上大额交易.md](docs/技术/03-技术方案-链上大额交易.md)
-- 预警规则：30D 环比骤降 ≥50%、停更 ≥30 天、单日激增 ≥5× 活跃日中位数、Top1 集中度 ≥70%
-- 大额分级：🟢 ≥$100K ｜ 🟡 ≥$1M ｜ 🟠 ≥$10M ｜ 🔴 ≥$100M（价格为采集时点近似价）
-- 数据库：`data/chainpulse.db`（SQLite，WAL）；建议先备份，删除即重置。
-- 链适配器范围及限制见 [链适配器契约](src/adapters/README.md)：EVM 5 链、Tron、Solana、Bitcoin。Bitcoin 仅监控关注/标注地址，不是全网索引；Solana 的 Helius 路径需要凭据；EVM 原生币大额转账不是完整覆盖范围。
-- 调度器还同步 DefiLlama 市场快照、默认规则分类（可选 LLM）和可选 Telegram / Discord 预警；历史窗口定期清理（commits 60 天，events/transfers 90 天）。
+- See F-003 in the [V1 PRD](docs/产品/02-PRD-ChainPulse-V1.md) for the metric definitions and the [large-transfer design](docs/技术/03-技术方案-链上大额交易.md) for classification.
+- Alert rules: ≥50% 30-day month-over-month decline; no update for ≥30 days; one-day spike ≥5× the median active day; top-one contributor concentration ≥70%.
+- Transfer levels: 🟢 ≥$100K | 🟡 ≥$1M | 🟠 ≥$10M | 🔴 ≥$100M. Prices are approximations at collection time.
+- Database: `data/chainpulse.db` (SQLite, WAL). Back up before deleting; deletion resets state.
+- The [chain adapter contract](src/adapters/README.md) describes EVM (five chains), Tron, Solana and Bitcoin. Bitcoin covers watched/labeled addresses, not a network-wide index. Solana's Helius path requires credentials. EVM native-coin transfer coverage is incomplete.
+- The scheduler also synchronizes DefiLlama market snapshots, rule-based classification (optional LLM), and optional Telegram / Discord notifications, with rolling retention: commits 60 days, events/transfers 90 days.
 
-## Docker 部署（推荐 VPS）
+## Docker deployment (recommended for a VPS)
 
-部署文件在 `docker/` 目录。本机装有 Docker 的话，两条命令起全套（API + 调度引擎 + 数据持久化）：
+Deployment files are under `docker/`. After configuring `.env`, run the API, scheduler and persistent data services:
 
 ```bash
 cd docker
 docker compose up -d --build
-docker logs -f chainpulse                    # 实时日志（docker logs 视角）
+docker logs -f chainpulse
 ```
 
-仓库根目录日志：`logs/app-YYYYMMDD.log` 按日切分（容器挂载至 `/app/logs`），直接 `tail -f` 即可监控。
+Daily logs are in the repository's `logs/app-YYYYMMDD.log`; the container mounts this under `/app/logs`.
 
-- 数据持久化：仓库根目录 `data/`（SQLite）与 `logs/`（日志）分别挂载进容器，重建容器不丢数据
-- 代理：容器内通过 `host.docker.internal:${HOST_PROXY_PORT:-7890}` 访问宿主机代理，按实际端口配置 `docker/.env`，不需要代理时应按网络环境调整 compose
-- 健康检查：`/api/overview`；容器配置 `restart: unless-stopped`（健康检查失败本身不保证自动重启）。生产环境请设置防火墙及反向代理/TLS，避免直接暴露 8399
+- Data persistence: repository-root `data/` (SQLite) and `logs/` are bind-mounted; rebuilding the container does not discard them.
+- Proxy: the supplied Compose file uses `host.docker.internal:${HOST_PROXY_PORT:-7890}`; set the actual port in `docker/.env`, or adjust Compose for a directly connected deployment.
+- Health check: `/api/overview`; the container has `restart: unless-stopped`. A failed health check alone does not guarantee a restart. Restrict access to port 8399 with a firewall and reverse proxy/TLS in production.
 
-## 文档
+## Documentation
 
-- 产品：[docs/产品/01-产品定位.md](docs/产品/01-产品定位.md) ｜ [docs/产品/02-PRD-ChainPulse-V1.md](docs/产品/02-PRD-ChainPulse-V1.md)
-- 技术：[docs/技术/03-技术方案-链上大额交易.md](docs/技术/03-技术方案-链上大额交易.md) ｜ [docs/技术/04-技术设计-GitHub代码更新.md](docs/技术/04-技术设计-GitHub代码更新.md)
-- 原型：[docs/prototype/index.html](docs/prototype/index.html)（静态设计原型）
+- Product: [Positioning](docs/产品/01-产品定位.md) · [V1 PRD](docs/产品/02-PRD-ChainPulse-V1.md)
+- Technical: [On-chain transfer design](docs/技术/03-技术方案-链上大额交易.md) · [GitHub activity design](docs/技术/04-技术设计-GitHub代码更新.md)
+- [Static UI prototype](docs/prototype/index.html)
 
-## 研究边界与许可
+The linked design documents and the current UI may be in Chinese.
 
-- 项目用于公开代码活动与链上数据的观察和研究，不能反映全部项目研发活动、所有链上资金流或投资表现，不构成投资建议。USD 金额按采集时的近似价折算，映射、数据源额度、网络和链上索引覆盖会影响结果。
-- 外部 API、行情与链上数据的获取和留存应遵守提供方条款。密钥仅配置在运行环境中，不应提交到仓库。
-- 当前公开分支未附 `LICENSE` 文件；此说明不赋予额外授权，使用、修改和分发权限请向维护者确认。
+## Research boundaries and licensing
+
+- The project observes public source-code activity and on-chain records; it cannot establish all development activity, all transfers, or investment performance. It is not investment advice. Approximate USD valuations, repository mappings, API quotas, connectivity and chain-index coverage affect results.
+- Follow the providers' terms when accessing and retaining external API/market/chain data. Keep credentials in the runtime environment, never in tracked files.
+- The current public branch does not include a `LICENSE` file. This document does not grant additional rights; ask the maintainer about permitted use, modification and redistribution.
