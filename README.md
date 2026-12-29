@@ -115,4 +115,4 @@ The linked design documents and the current UI may be in Chinese.
 
 - The project observes public source-code activity and on-chain records; it cannot establish all development activity, all transfers, or investment performance. It is not investment advice. Approximate USD valuations, repository mappings, API quotas, connectivity and chain-index coverage affect results.
 - Follow the providers' terms when accessing and retaining external API/market/chain data. Keep credentials in the runtime environment, never in tracked files.
-- The current public branch does not include a `LICENSE` file. This document does not grant additional rights; ask the maintainer about permitted use, modification and redistribution.
+- ChainPulse is licensed under the [Apache License 2.0](LICENSE) (Apache-2.0). Third-party components remain subject to their respective licenses and notices.
