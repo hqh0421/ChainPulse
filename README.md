@@ -92,3 +92,8 @@ Documentation (mostly Chinese): [product positioning](docs/产品/01-产品定�
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE) (Apache-2.0). Third-party components and external data remain subject to their respective licenses, notices and provider terms.
+
+## Community and security
+
+- [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+- Use [GitHub Issues](https://github.com/hqh0421/ChainPulse/issues) for non-security bugs and feature requests; follow the security policy for potential vulnerabilities.
